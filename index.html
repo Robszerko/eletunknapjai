@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Életünk napjai</title>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("eletunknapjai-theme")||"auto"}catch(e){document.documentElement.dataset.theme="auto"}</script>
 <meta name="description" content="Szabó Réka és Kovács Marcell élő története: napi beszélgetések, napló, összefoglalók.">
 <style>
 :root{--bg:#1b1430;--panel:rgba(255,250,240,.96);--ink:#2b2135;--muted:#7a6a86;--accent:#b3547a;--accent2:#e8a13a;--reka:#c95d7b;--marcell:#4a6fa5;--user:#7a9a5b;--line:#e7dccb}
@@ -65,6 +66,32 @@ nav.tabs button.on{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff;
 .sum h3{margin:0 0 2px}.sum .per{color:var(--muted);font-size:13.5px;margin-bottom:8px}
 footer{text-align:center;color:#cbb9dd;font-size:13.5px;margin-top:22px;line-height:1.6}
 @media(max-width:560px){.bub{max-width:84%;font-size:15.5px}.wrap{padding:10px 8px 80px}nav.tabs button{padding:8px 12px;font-size:14px}}
+
+/* Témák */
+:root{--card:#fff;--bub:#fff;--bubr:#fdf3e7;--tabbg:rgba(30,20,50,.72);--tabink:#efe6f7;--subink:#d9cbe8;--footink:#cbb9dd;--bodybg:radial-gradient(1200px 600px at 80% -10%,#5b3a6e 0%,transparent 60%),radial-gradient(900px 500px at 0% 110%,#8a4a5e 0%,transparent 55%),linear-gradient(160deg,#241a3d,#1b1430 55%,#2d1b33);--diarybg:linear-gradient(180deg,#fffdf4,#fdf6e3);--track:#efe4d2;--selbg:#fff;color-scheme:light}
+body{background:var(--bodybg);background-attachment:fixed}
+.sub{color:var(--subink)} footer{color:var(--footink)}
+nav.tabs button{background:var(--tabbg);color:var(--tabink)}
+.card,.sum,.rel,.eplink,.beepbtn,.voicebtn,.pager button,.calhead button,.cal .day.has{background:var(--card);color:var(--ink)}
+.bub{background:var(--bub)} .msg.right .bub{background:var(--bubr)}
+.diarypage{background:var(--diarybg);color:var(--ink)}
+.track{background:var(--track)}
+.meter .lab{color:var(--muted)} .clock{color:var(--muted)}
+.themepick{display:inline-flex;align-items:center;gap:8px;margin-top:12px;color:var(--subink);font-size:14.5px}
+.themepick select{font:inherit;font-size:14.5px;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:var(--tabbg);color:var(--tabink);cursor:pointer}
+.portrait{width:92px;height:92px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 10px;border:3px solid var(--line)}
+.card{text-align:left}.card h3,.card .meta{text-align:center}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:2px 0 14px}
+.subtabs button{font:inherit;font-size:14.5px;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.subtabs button.on{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff;border-color:transparent}
+html[data-theme="vilagos"]{--panel:rgba(255,252,246,.97);--ink:#2b2135;--muted:#7a6a86;--line:#e7dccb;--card:#fff;--bub:#fff;--bubr:#fdf3e7;--tabbg:rgba(255,252,246,.9);--tabink:#4a3555;--subink:#6b5578;--footink:#8a7598;--bodybg:linear-gradient(160deg,#f7ecdd,#f3e4ef 55%,#e9e2f5);--diarybg:linear-gradient(180deg,#fffdf4,#fdf6e3);--track:#efe4d2;color-scheme:light}
+html[data-theme="sotet"]{--panel:rgba(32,32,40,.97);--ink:#ece7f2;--muted:#a79db5;--line:#3d3d4a;--card:#282832;--bub:#2e2e3a;--bubr:#3a2f33;--tabbg:rgba(24,24,32,.85);--tabink:#e6e0f0;--subink:#b8aec9;--footink:#9a8fb0;--bodybg:linear-gradient(160deg,#1a1a21,#121216 55%,#1c1a20);--diarybg:linear-gradient(180deg,#2b2833,#26222e);--track:#3d3d4a;color-scheme:dark}
+html[data-theme="ejfel"]{--panel:rgba(18,24,48,.97);--ink:#e8ecfa;--muted:#9aa7cc;--line:#2e3a63;--card:#1c2650;--bub:#222d5c;--bubr:#33284f;--tabbg:rgba(12,17,38,.85);--tabink:#dfe6ff;--subink:#aebadd;--footink:#8d9cc4;--bodybg:radial-gradient(1000px 520px at 80% -10%,#2b3a7a 0%,transparent 60%),linear-gradient(160deg,#0d1330,#090f26 55%,#141033);--diarybg:linear-gradient(180deg,#1e2952,#1a2347);--track:#2e3a63;color-scheme:dark}
+html[data-theme="tenger"]{--panel:rgba(240,250,250,.97);--ink:#14313a;--muted:#5d7d87;--line:#cfe4e2;--card:#fff;--bub:#fff;--bubr:#e2f2ee;--tabbg:rgba(240,250,250,.9);--tabink:#17424e;--subink:#2c5a68;--footink:#5d7d87;--bodybg:radial-gradient(1000px 520px at 85% -10%,#7fc4bd 0%,transparent 60%),linear-gradient(160deg,#cdeae8,#a8d8dc 55%,#8fc6d4);--diarybg:linear-gradient(180deg,#fbfffc,#eef7f0);--track:#cfe4e2;color-scheme:light}
+html[data-theme="naplemente"]{--panel:rgba(255,246,238,.97);--ink:#3d2233;--muted:#8a6572;--line:#f0d9c8;--card:#fffaf4;--bub:#fffaf4;--bubr:#ffe9d6;--tabbg:rgba(255,246,238,.9);--tabink:#5c2e42;--subink:#7a4258;--footink:#9a6a72;--bodybg:radial-gradient(1000px 520px at 80% -10%,#ffb37a 0%,transparent 60%),linear-gradient(160deg,#ffd9b8,#f7b8c4 55%,#c9a7d8);--diarybg:linear-gradient(180deg,#fffaf0,#fdeeda);--track:#f0d9c8;color-scheme:light}
+html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6;--line:#35503c;--card:#1e3325;--bub:#243b2b;--bubr:#33301f;--tabbg:rgba(16,28,20,.85);--tabink:#e2f0dd;--subink:#b3cdb0;--footink:#93ad90;--bodybg:radial-gradient(1000px 520px at 80% -10%,#2e5a3c 0%,transparent 60%),linear-gradient(160deg,#14261a,#0e1d13 55%,#1a2a18);--diarybg:linear-gradient(180deg,#243b2a,#1f3324);--track:#35503c;color-scheme:dark}
+@media(prefers-color-scheme:dark){html[data-theme="auto"]{--panel:rgba(32,32,40,.97);--ink:#ece7f2;--muted:#a79db5;--line:#3d3d4a;--card:#282832;--bub:#2e2e3a;--bubr:#3a2f33;--tabbg:rgba(24,24,32,.85);--tabink:#e6e0f0;--subink:#b8aec9;--footink:#9a8fb0;--bodybg:linear-gradient(160deg,#1a1a21,#121216 55%,#1c1a20);--diarybg:linear-gradient(180deg,#2b2833,#26222e);--track:#3d3d4a;color-scheme:dark}}
+@media(prefers-color-scheme:light){html[data-theme="auto"]{--panel:rgba(255,252,246,.97);--ink:#2b2135;--muted:#7a6a86;--line:#e7dccb;--card:#fff;--bub:#fff;--bubr:#fdf3e7;--tabbg:rgba(255,252,246,.9);--tabink:#4a3555;--subink:#6b5578;--footink:#8a7598;--bodybg:linear-gradient(160deg,#f7ecdd,#f3e4ef 55%,#e9e2f5);--diarybg:linear-gradient(180deg,#fffdf4,#fdf6e3);--track:#efe4d2;color-scheme:light}}
 </style>
 </head>
 <body>
@@ -72,12 +99,13 @@ footer{text-align:center;color:#cbb9dd;font-size:13.5px;margin-top:22px;line-hei
 <header>
 <h1>Életünk napjai</h1>
 <div class="sub">Szabó Réka és Kovács Marcell története — nap mint nap, ahogy az élet írja</div>
-<div class="nexttalk" id="nextTalk">…</div>
+<div class="nexttalk" id="nextTalk">…</div><br>
+<label class="themepick">🎨 Téma: <select id="themeSel" aria-label="Téma választása"><option value="auto">Automatikus</option><option value="vilagos">Világos</option><option value="sotet">Sötét</option><option value="ejfel">Éjfél</option><option value="tenger">Tenger</option><option value="naplemente">Naplemente</option><option value="erdo">Erdő</option></select></label>
 </header>
 <nav class="tabs" id="tabs">
 <button data-tab="chat" class="on">Chat</button>
 <button data-tab="people">Szereplők</button>
-<button data-tab="diary">Napló</button>
+<button data-tab="diary">Réka naplója</button>
 <button data-tab="cal">Naptár</button>
 <button data-tab="sum">Összefoglalók</button>
 </nav>
@@ -102,7 +130,7 @@ footer{text-align:center;color:#cbb9dd;font-size:13.5px;margin-top:22px;line-hei
 <div id="calDay"></div>
 </section>
 
-<section class="panel hidden" id="tab-sum"><div id="sums"></div></section>
+<section class="panel hidden" id="tab-sum"><div class="subtabs" id="sumTabs"><button data-kind="day" class="on">Napi összefoglaló</button><button data-kind="week">Heti összefoglaló</button><button data-kind="month">Havi összefoglaló</button></div><div id="sums"></div></section>
 
 <footer>Ez az oldal az élő történetet olvassa: új üzenetek egyesével érkeznek.<br>Írni és beleszólni az eredeti oldalon lehet.</footer>
 </div>
@@ -146,6 +174,8 @@ function pageSound(){
     src.connect(f).connect(g).connect(audioCtx.destination); src.start();
   }catch(e){}
 }
+const themeSel=$("themeSel"); themeSel.value=document.documentElement.dataset.theme||"auto";
+themeSel.onchange=()=>{ document.documentElement.dataset.theme=themeSel.value; try{localStorage.setItem("eletunknapjai-theme",themeSel.value)}catch(e){} };
 $("beepBtn").onclick=()=>{ beepOn=!beepOn; $("beepBtn").textContent = beepOn?"🔔 Csippanás: be":"🔕 Csippanás: ki"; if(beepOn) beep(); };
 
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
@@ -171,7 +201,7 @@ function msgHtml(m){
   const c = charOf(m.speaker);
   const ava = c && c.portraitUrl ? `<img src="${esc(c.portraitUrl)}" alt="">` : esc(initials(nameOf(m.speaker)));
   let body="";
-  if(m.kind==="image" && m.imageUrl) body=`<img class="photo" src="${esc(m.imageUrl)}" alt="küldött kép">${m.text?`<div style="margin-top:6px">${esc(m.text)}</div>`:""}`;
+  if(m.kind==="image" && m.imageUrl && /^(data:|https?:)/.test(m.imageUrl)) body=`<img class="photo" src="${esc(m.imageUrl)}" alt="küldött kép">${m.text?`<div style="margin-top:6px">${esc(m.text)}</div>`:""}`;
   else if(m.kind==="voice") body=`<button class="voicebtn" data-voice="${esc(m.text||"")}" data-speaker="${esc(m.speaker)}">▶ Hangüzenet</button><div style="margin-top:6px;color:var(--muted);font-size:14px">${esc(m.text||"")}</div>`;
   else body=esc(m.text||"");
   return `<div class="msg ${right?"right":""}"><div class="ava" style="background:${colorOf(m.speaker)}">${ava}</div>
@@ -209,10 +239,10 @@ async function revealNew(msgs){
     const len=(m.text||"").length;
     const typeMs=Math.min(14000, Math.max(1400, len*55*(tense?1.35:1)));
     const restart = tense && Math.random()<.45 || Math.random()<.12;
-    $("typing").innerHTML=`<div class="typing"><div class="ava" style="background:${colorOf(m.speaker)}">${esc(initials(nameOf(m.speaker)))}</div><span>${esc(nameOf(m.speaker).split(" ").pop())} éppen ír</span><span class="dots"><span></span><span></span><span></span></span></div>`;
+    $("typing").innerHTML=`<div class="typing"><div class="ava" style="background:${colorOf(m.speaker)}">${charOf(m.speaker)&&charOf(m.speaker).portraitUrl?`<img src="${esc(charOf(m.speaker).portraitUrl)}" alt="">`:esc(initials(nameOf(m.speaker)))}</div><span>${esc(nameOf(m.speaker).split(" ").pop())} éppen ír</span><span class="dots"><span></span><span></span><span></span></span></div>`;
     $("typing").scrollIntoView({behavior:"smooth",block:"end"});
     if(restart){ await sleep(typeMs*.55); $("typing").innerHTML=""; await sleep(900+Math.random()*1600);
-      $("typing").innerHTML=`<div class="typing"><div class="ava" style="background:${colorOf(m.speaker)}">${esc(initials(nameOf(m.speaker)))}</div><span>${esc(nameOf(m.speaker).split(" ").pop())} éppen ír</span><span class="dots"><span></span><span></span><span></span></span></div>`;
+      $("typing").innerHTML=`<div class="typing"><div class="ava" style="background:${colorOf(m.speaker)}">${charOf(m.speaker)&&charOf(m.speaker).portraitUrl?`<img src="${esc(charOf(m.speaker).portraitUrl)}" alt="">`:esc(initials(nameOf(m.speaker)))}</div><span>${esc(nameOf(m.speaker).split(" ").pop())} éppen ír</span><span class="dots"><span></span><span></span><span></span></span></div>`;
       await sleep(typeMs*.7);
     } else await sleep(typeMs);
     $("typing").innerHTML="";
@@ -229,7 +259,7 @@ function meter(lab,v){ v=Math.max(0,Math.min(100,Math.round(v||0))); return `<di
 function renderPeople(){
   let html=`<div class="cards">`;
   for(const c of (D.characters||[])){
-    html+=`<div class="card"><h3 style="color:${colorOf(c.id)}">${esc(c.name)}</h3>
+    html+=`<div class="card">${c.portraitUrl?`<img class="portrait" src="${esc(c.portraitUrl)}" alt="${esc(c.name)} portréja">`:""}<h3 style="color:${colorOf(c.id)}">${esc(c.name)}</h3>
     <div class="meta">${c.age?c.age+" éves · ":""}${c.birthday?"született: "+esc(huDate(c.birthday)):""}${c.status&&c.status!=="active"?" · jelenleg távol":""}</div>
     <p>${esc(c.bio||"")}</p>${c.mood?`<p style="color:var(--muted)"><em>Hangulata: ${esc(c.mood)}</em></p>`:""}
     ${Object.entries(c.traits||{}).map(([k,v])=>meter(TRAIT_LAB[k]||k,v)).join("")}</div>`;
@@ -282,10 +312,16 @@ function renderCal(){
 $("calPrev").onclick=()=>{ const [y,m]=calCursor.split("-").map(Number); const d=new Date(y,m-2,1); calCursor=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderCal(); };
 $("calNext").onclick=()=>{ const [y,m]=calCursor.split("-").map(Number); const d=new Date(y,m,1); calCursor=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderCal(); };
 
+let sumKind="day";
+document.querySelectorAll("#sumTabs button").forEach(b=>b.onclick=()=>{
+  sumKind=b.dataset.kind;
+  document.querySelectorAll("#sumTabs button").forEach(x=>x.classList.toggle("on",x===b));
+  renderSums();
+});
 function renderSums(){
-  const order={day:0,week:1,month:2}, lab={day:"Napi összefoglaló",week:"Heti összefoglaló",month:"Havi összefoglaló"};
-  const ss=[...(D.summaries||[])].sort((a,b)=>(order[a.kind]??9)-(order[b.kind]??9));
-  $("sums").innerHTML=ss.map(s=>`<div class="sum"><h3>${esc(s.title||"")}</h3><div class="per">${esc(lab[s.kind]||"")} · ${esc(s.periodLabel||"")}</div>${esc(s.text||"")}</div>`).join("")||"<p style='color:var(--muted)'>Még nincs összefoglaló.</p>";
+  const lab={day:"Napi összefoglaló",week:"Heti összefoglaló",month:"Havi összefoglaló"};
+  const ss=(D.summaries||[]).filter(s=>s.kind===sumKind);
+  $("sums").innerHTML=ss.map(s=>`<div class="sum"><h3>${esc(s.title||"")}</h3><div class="per">${esc(lab[s.kind]||"")} · ${esc(s.periodLabel||"")}</div>${esc(s.text||"")}</div>`).join("")||`<p style='text-align:center;color:var(--muted)'>${esc(lab[sumKind])} még készül.</p>`;
 }
 function renderNext(){
   const nt=D.nextTalk;
