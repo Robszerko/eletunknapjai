@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Életünk napjai</title>
+<meta name="description" content="Szabó Réka és Kovács Marcell élő története: napi beszélgetések, napló, összefoglalók.">
+<style>
+:root{--bg:#1b1430;--panel:rgba(255,250,240,.96);--ink:#2b2135;--muted:#7a6a86;--accent:#b3547a;--accent2:#e8a13a;--reka:#c95d7b;--marcell:#4a6fa5;--user:#7a9a5b;--line:#e7dccb}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:Georgia,'Times New Roman',serif;color:var(--ink);min-height:100vh;background:radial-gradient(1200px 600px at 80% -10%,#5b3a6e 0%,transparent 60%),radial-gradient(900px 500px at 0% 110%,#8a4a5e 0%,transparent 55%),linear-gradient(160deg,#241a3d,#1b1430 55%,#2d1b33);background-attachment:fixed}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background-image:radial-gradient(rgba(255,240,200,.55) 1px,transparent 1.6px),radial-gradient(rgba(255,255,255,.35) 1px,transparent 1.4px);background-size:90px 90px,140px 140px;background-position:0 0,40px 60px;opacity:.5}
+.wrap{position:relative;max-width:860px;margin:0 auto;padding:18px 14px 90px}
+header{text-align:center;padding:14px 6px 6px}
+h1{margin:0;font-size:clamp(38px,9vw,64px);letter-spacing:.02em;background:linear-gradient(92deg,#ffd9a0,#f2a7bb 45%,#c9a7eb);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 24px rgba(242,167,187,.25)}
+.sub{color:#d9cbe8;font-style:italic;margin:6px 0 2px;font-size:15px}
+.nexttalk{display:inline-block;margin-top:10px;padding:7px 16px;border:1px solid rgba(255,217,160,.45);border-radius:999px;color:#ffe3b3;background:rgba(0,0,0,.25);font-size:14.5px}
+nav.tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:16px 0 12px;position:sticky;top:8px;z-index:5}
+nav.tabs button{font:inherit;font-size:15px;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(30,20,50,.72);color:#efe6f7;cursor:pointer;backdrop-filter:blur(6px)}
+nav.tabs button.on{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff;border-color:transparent}
+.panel{background:var(--panel);border-radius:20px;padding:18px 16px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.hidden{display:none!important}
+.ephead{text-align:center;margin:4px 0 14px}
+.ephead .t{font-size:21px;font-weight:bold}
+.ephead .d{color:var(--muted);font-size:14px;margin-top:2px}
+.msg{display:flex;gap:9px;margin:12px 0;align-items:flex-end}
+.msg.right{flex-direction:row-reverse}
+.ava{flex:0 0 38px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:bold;font-size:16px;overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}
+.bub{max-width:78%;padding:10px 14px;border-radius:18px;line-height:1.5;font-size:16px;background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px;white-space:pre-wrap;word-wrap:break-word}
+.msg.right .bub{border-bottom-left-radius:18px;border-bottom-right-radius:5px;background:#fdf3e7}
+.who{font-size:12.5px;color:var(--muted);margin:0 4px 3px}
+.msg.right .who{text-align:right}
+.clock{font-size:11.5px;color:#a593b3;margin-top:4px;text-align:right;font-variant-numeric:tabular-nums}
+.bub img.photo{max-width:100%;border-radius:12px;display:block}
+.voicebtn{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff8ee;border-radius:999px;padding:6px 14px;font-size:14px}
+.typing{display:flex;gap:9px;align-items:center;margin:12px 0;color:var(--muted);font-style:italic;font-size:14.5px}
+.dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#b3547a;margin-right:3px;animation:bl 1.2s infinite}
+.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+@keyframes bl{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.sysmsg{text-align:center;color:var(--muted);font-style:italic;margin:16px 0;font-size:14.5px}
+.bar{display:flex;justify-content:space-between;gap:10px;margin:14px 0 4px;flex-wrap:wrap}
+.beepbtn{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff}
+.card h3{margin:0 0 4px;font-size:20px}.card .meta{color:var(--muted);font-size:13.5px}
+.meter{margin:8px 0}.meter .lab{display:flex;justify-content:space-between;font-size:13.5px;color:#5c4a6b}
+.track{height:8px;border-radius:99px;background:#efe4d2;overflow:hidden}.fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#e8a13a,#b3547a)}
+.rel{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:16px;background:#fffdf7}
+.diarypage{background:linear-gradient(180deg,#fffdf4,#fdf6e3);border:1px solid #e5d5ae;border-radius:8px 18px 18px 8px;padding:26px 24px;box-shadow:inset 14px 0 24px -18px rgba(120,90,40,.55),0 10px 30px rgba(0,0,0,.18);line-height:1.75;font-size:16.5px;white-space:pre-wrap}
+.diarypage .dd{color:#9a7b4f;font-style:italic;margin-bottom:4px}
+.diarypage .dt{font-size:22px;font-weight:bold;margin-bottom:12px}
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px}
+.pager button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 18px}
+.pager button:disabled{opacity:.4;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.cal .dow{text-align:center;color:var(--muted);font-size:13px;padding:4px 0}
+.cal .day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid transparent;font-size:15px;color:#b9a8c4}
+.cal .day.has{border-color:var(--line);background:#fff;color:var(--ink);cursor:pointer;font-weight:bold}
+.cal .day.sel{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff}
+.calhead{display:flex;justify-content:space-between;align-items:center}
+.calhead button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px}
+.eplink{display:block;width:100%;text-align:left;font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;margin:8px 0}
+.sum{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff;margin:12px 0;line-height:1.65;white-space:pre-wrap}
+.sum h3{margin:0 0 2px}.sum .per{color:var(--muted);font-size:13.5px;margin-bottom:8px}
+footer{text-align:center;color:#cbb9dd;font-size:13.5px;margin-top:22px;line-height:1.6}
+@media(max-width:560px){.bub{max-width:84%;font-size:15.5px}.wrap{padding:10px 8px 80px}nav.tabs button{padding:8px 12px;font-size:14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Életünk napjai</h1>
+<div class="sub">Szabó Réka és Kovács Marcell története — nap mint nap, ahogy az élet írja</div>
+<div class="nexttalk" id="nextTalk">…</div>
+</header>
+<nav class="tabs" id="tabs">
+<button data-tab="chat" class="on">Chat</button>
+<button data-tab="people">Szereplők</button>
+<button data-tab="diary">Napló</button>
+<button data-tab="cal">Naptár</button>
+<button data-tab="sum">Összefoglalók</button>
+</nav>
+
+<section class="panel" id="tab-chat">
+<div class="bar"><span id="chatDate" style="color:var(--muted);font-size:14px"></span>
+<button class="beepbtn" id="beepBtn">🔔 Csippanás: be</button></div>
+<div id="chat"></div>
+<div id="typing"></div>
+</section>
+
+<section class="panel hidden" id="tab-people"><div id="people"></div></section>
+
+<section class="panel hidden" id="tab-diary">
+<div id="diaryPage"></div>
+<div class="pager"><button id="dPrev">‹ Előző lap</button><span id="dCount" style="color:var(--muted)"></span><button id="dNext">Következő lap ›</button></div>
+</section>
+
+<section class="panel hidden" id="tab-cal">
+<div class="calhead"><button id="calPrev">‹</button><strong id="calTitle"></strong><button id="calNext">›</button></div>
+<div class="cal" id="calGrid"></div>
+<div id="calDay"></div>
+</section>
+
+<section class="panel hidden" id="tab-sum"><div id="sums"></div></section>
+
+<footer>Ez az oldal az élő történetet olvassa: új üzenetek egyesével érkeznek.<br>Írni és beleszólni az eredeti oldalon lehet.</footer>
+</div>
+
+<script>
+"use strict";
+const FEED = new URLSearchParams(location.search).get("adat") || "elo-adat.json";
+let D = null, seenMsg = new Set(), firstLoad = true, beepOn = true, audioCtx = null;
+let diaryIdx = 0, calCursor = null, revealQueue = [], revealing = false;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COLORS = ["#c95d7b","#4a6fa5","#7a9a5b","#b07a3a","#7a5ba5"];
+function charOf(id){ return (D?.characters||[]).find(c=>c.id===id) || null; }
+function nameOf(id){ if(id==="user") return "Robi"; const c=charOf(id); return c?c.name:id; }
+function colorOf(id){ if(id==="user") return "#7a9a5b"; const i=(D?.characters||[]).findIndex(c=>c.id===id); return COLORS[Math.max(0,i)%COLORS.length]; }
+function initials(n){ return n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase(); }
+function huDate(iso){ const d=new Date(iso+"T12:00:00"); return d.toLocaleDateString("hu-HU",{year:"numeric",month:"long",day:"numeric",weekday:"long"}); }
+
+function beep(){
+  if(!beepOn) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type="sine"; o.frequency.value=880;
+    g.gain.setValueAtTime(.0001,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.12,audioCtx.currentTime+.02);
+    g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.35);
+    o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+.4);
+  }catch(e){}
+}
+function pageSound(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    const dur=.35, buf=audioCtx.createBuffer(1,audioCtx.sampleRate*dur,audioCtx.sampleRate), ch=buf.getChannelData(0);
+    for(let i=0;i<ch.length;i++) ch[i]=(Math.random()*2-1)*(1-i/ch.length);
+    const src=audioCtx.createBufferSource(); src.buffer=buf;
+    const f=audioCtx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=1400; f.Q.value=.7;
+    const g=audioCtx.createGain(); g.gain.value=.16;
+    src.connect(f).connect(g).connect(audioCtx.destination); src.start();
+  }catch(e){}
+}
+$("beepBtn").onclick=()=>{ beepOn=!beepOn; $("beepBtn").textContent = beepOn?"🔔 Csippanás: be":"🔕 Csippanás: ki"; if(beepOn) beep(); };
+
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  ["chat","people","diary","cal","sum"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+function speak(text, speaker){
+  try{
+    const u=new SpeechSynthesisUtterance(text); u.lang="hu-HU";
+    const vs=speechSynthesis.getVoices().filter(v=>/^hu/i.test(v.lang));
+    const c=charOf(speaker);
+    const wantFemale = c && c.gender==="female";
+    const pick = vs.find(v=>/noemi|female|nő/i.test(v.name)===!!wantFemale) || vs[0];
+    if(pick) u.voice=pick;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+function msgHtml(m){
+  const right = m.speaker==="reka" || m.speaker==="user";
+  const c = charOf(m.speaker);
+  const ava = c && c.portraitUrl ? `<img src="${esc(c.portraitUrl)}" alt="">` : esc(initials(nameOf(m.speaker)));
+  let body="";
+  if(m.kind==="image" && m.imageUrl) body=`<img class="photo" src="${esc(m.imageUrl)}" alt="küldött kép">${m.text?`<div style="margin-top:6px">${esc(m.text)}</div>`:""}`;
+  else if(m.kind==="voice") body=`<button class="voicebtn" data-voice="${esc(m.text||"")}" data-speaker="${esc(m.speaker)}">▶ Hangüzenet</button><div style="margin-top:6px;color:var(--muted);font-size:14px">${esc(m.text||"")}</div>`;
+  else body=esc(m.text||"");
+  return `<div class="msg ${right?"right":""}"><div class="ava" style="background:${colorOf(m.speaker)}">${ava}</div>
+  <div><div class="who">${esc(nameOf(m.speaker))}</div><div class="bub">${body}<div class="clock">${esc(m.clock||"")}</div></div></div></div>`;
+}
+function bindVoice(root){ root.querySelectorAll("[data-voice]").forEach(b=>b.onclick=()=>speak(b.dataset.voice,b.dataset.speaker)); }
+
+function allMessages(){
+  const out=[];
+  for(const ep of (D.episodes||[])) for(const m of (ep.messages||[])) out.push({...m, epId:ep.id, epTitle:ep.title, date:ep.date});
+  return out.sort((a,b)=>a.id-b.id);
+}
+function renderChatStatic(){
+  const eps=[...(D.episodes||[])].sort((a,b)=>a.id-b.id);
+  let html="", lastDate="";
+  for(const ep of eps){
+    if(ep.date!==lastDate){ html+=`<div class="sysmsg">— ${esc(huDate(ep.date))} —</div>`; lastDate=ep.date; }
+    html+=`<div class="ephead"><div class="t">${esc(ep.title||"")}</div><div class="d">${esc(ep.plannedTime||"")}${ep.summary?" · "+esc(ep.summary):""}</div></div>`;
+    for(const m of (ep.messages||[])) html+=msgHtml(m);
+  }
+  $("chat").innerHTML=html || "<p style='text-align:center;color:var(--muted)'>Még nincs beszélgetés.</p>";
+  bindVoice($("chat"));
+  const today=new Date().toLocaleDateString("hu-HU",{timeZone:"Europe/Budapest",year:"numeric",month:"long",day:"numeric",weekday:"long"});
+  $("chatDate").textContent=today;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function revealNew(msgs){
+  revealQueue.push(...msgs);
+  if(revealing) return; revealing=true;
+  while(revealQueue.length){
+    const m=revealQueue.shift();
+    const c=charOf(m.speaker);
+    const mood=(c&&c.mood)||"";
+    const tense=/feszült|sért|izgat|bizonytalan|szomorú|harag/i.test(mood);
+    const len=(m.text||"").length;
+    const typeMs=Math.min(14000, Math.max(1400, len*55*(tense?1.35:1)));
+    const restart = tense && Math.random()<.45 || Math.random()<.12;
+    $("typing").innerHTML=`<div class="typing"><div class="ava" style="background:${colorOf(m.speaker)}">${esc(initials(nameOf(m.speaker)))}</div><span>${esc(nameOf(m.speaker).split(" ").pop())} éppen ír</span><span class="dots"><span></span><span></span><span></span></span></div>`;
+    $("typing").scrollIntoView({behavior:"smooth",block:"end"});
+    if(restart){ await sleep(typeMs*.55); $("typing").innerHTML=""; await sleep(900+Math.random()*1600);
+      $("typing").innerHTML=`<div class="typing"><div class="ava" style="background:${colorOf(m.speaker)}">${esc(initials(nameOf(m.speaker)))}</div><span>${esc(nameOf(m.speaker).split(" ").pop())} éppen ír</span><span class="dots"><span></span><span></span><span></span></span></div>`;
+      await sleep(typeMs*.7);
+    } else await sleep(typeMs);
+    $("typing").innerHTML="";
+    const div=document.createElement("div"); div.innerHTML=msgHtml(m);
+    $("chat").appendChild(div.firstElementChild); bindVoice($("chat")); beep();
+    window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+    await sleep(500+Math.random()*900);
+  }
+  revealing=false;
+}
+
+const TRAIT_LAB={empatia:"Empátia",humor:"Humor",kivancsisag:"Kíváncsiság",makacssag:"Makacsság",nyitottsag:"Nyitottság",optimizmus:"Optimizmus",szkepticizmus:"Szkepticizmus",tarsadalmi_bizalom:"Társadalmi bizalom",turelom:"Türelem"};
+function meter(lab,v){ v=Math.max(0,Math.min(100,Math.round(v||0))); return `<div class="meter"><div class="lab"><span>${esc(lab)}</span><span>${v}</span></div><div class="track"><div class="fill" style="width:${v}%"></div></div></div>`; }
+function renderPeople(){
+  let html=`<div class="cards">`;
+  for(const c of (D.characters||[])){
+    html+=`<div class="card"><h3 style="color:${colorOf(c.id)}">${esc(c.name)}</h3>
+    <div class="meta">${c.age?c.age+" éves · ":""}${c.birthday?"született: "+esc(huDate(c.birthday)):""}${c.status&&c.status!=="active"?" · jelenleg távol":""}</div>
+    <p>${esc(c.bio||"")}</p>${c.mood?`<p style="color:var(--muted)"><em>Hangulata: ${esc(c.mood)}</em></p>`:""}
+    ${Object.entries(c.traits||{}).map(([k,v])=>meter(TRAIT_LAB[k]||k,v)).join("")}</div>`;
+  }
+  html+=`</div>`;
+  for(const r of (D.relationships||[])){
+    html+=`<div class="rel"><strong>${esc(nameOf(r.aId))} és ${esc(nameOf(r.bId))}</strong> — ${esc(r.label||"")}
+    ${meter("Bizalom",r.trust)}${meter("Közelség",r.closeness)}${meter("Vonzalom",r.attraction)}${meter("Feszültség",r.tension)}${meter("Ellenszenv",r.antipathy)}
+    ${r.note?`<p style="color:var(--muted)">${esc(r.note)}</p>`:""}</div>`;
+  }
+  $("people").innerHTML=html;
+}
+function renderDiary(){
+  const ds=[...(D.diary||[])].sort((a,b)=>a.date<b.date?-1:1);
+  if(!ds.length){ $("diaryPage").innerHTML="<p style='text-align:center;color:var(--muted)'>Réka naplója ma este nyílik meg először.</p>"; $("dCount").textContent=""; return; }
+  diaryIdx=Math.max(0,Math.min(ds.length-1,diaryIdx));
+  const e=ds[diaryIdx];
+  $("diaryPage").innerHTML=`<div class="diarypage"><div class="dd">${esc(huDate(e.date))}</div><div class="dt">${esc(e.title||"")}</div>${esc(e.text||"")}</div>`;
+  $("dCount").textContent=(diaryIdx+1)+" / "+ds.length+". lap";
+  $("dPrev").disabled=diaryIdx===0; $("dNext").disabled=diaryIdx===ds.length-1;
+}
+$("dPrev").onclick=()=>{ diaryIdx--; pageSound(); renderDiary(); };
+$("dNext").onclick=()=>{ diaryIdx++; pageSound(); renderDiary(); };
+
+function renderCal(){
+  const dates=new Set((D.episodes||[]).map(e=>e.date));
+  if(!calCursor){ const last=[...dates].sort().pop()||new Date().toISOString().slice(0,10); calCursor=last.slice(0,7); }
+  const [y,mo]=calCursor.split("-").map(Number);
+  $("calTitle").textContent=new Date(y,mo-1,1).toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
+  const first=(new Date(y,mo-1,1).getDay()+6)%7, days=new Date(y,mo,0).getDate();
+  let html=["H","K","Sze","Cs","P","Szo","V"].map(d=>`<div class="dow">${d}</div>`).join("");
+  for(let i=0;i<first;i++) html+=`<div class="day"></div>`;
+  for(let d=1;d<=days;d++){
+    const iso=`${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    html+=`<div class="day ${dates.has(iso)?"has":""}" data-date="${iso}">${d}</div>`;
+  }
+  $("calGrid").innerHTML=html;
+  $("calGrid").querySelectorAll(".day.has").forEach(el=>el.onclick=()=>{
+    $("calGrid").querySelectorAll(".day").forEach(x=>x.classList.toggle("sel",x===el));
+    const eps=(D.episodes||[]).filter(e=>e.date===el.dataset.date);
+    $("calDay").innerHTML=`<h3>${esc(huDate(el.dataset.date))}</h3>`+eps.map(ep=>
+      `<button class="eplink" data-ep="${ep.id}"><strong>${esc(ep.plannedTime||"")} · ${esc(ep.title||"")}</strong><br><span style="color:var(--muted)">${esc(ep.summary||"")}</span></button>`).join("");
+    $("calDay").querySelectorAll("[data-ep]").forEach(b=>b.onclick=()=>{
+      const ep=(D.episodes||[]).find(e=>e.id==b.dataset.ep);
+      $("calDay").innerHTML=`<div class="ephead"><div class="t">${esc(ep.title||"")}</div><div class="d">${esc(huDate(ep.date))} · ${esc(ep.plannedTime||"")}</div></div>`+(ep.messages||[]).map(msgHtml).join("");
+      bindVoice($("calDay"));
+    });
+  });
+}
+$("calPrev").onclick=()=>{ const [y,m]=calCursor.split("-").map(Number); const d=new Date(y,m-2,1); calCursor=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderCal(); };
+$("calNext").onclick=()=>{ const [y,m]=calCursor.split("-").map(Number); const d=new Date(y,m,1); calCursor=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; renderCal(); };
+
+function renderSums(){
+  const order={day:0,week:1,month:2}, lab={day:"Napi összefoglaló",week:"Heti összefoglaló",month:"Havi összefoglaló"};
+  const ss=[...(D.summaries||[])].sort((a,b)=>(order[a.kind]??9)-(order[b.kind]??9));
+  $("sums").innerHTML=ss.map(s=>`<div class="sum"><h3>${esc(s.title||"")}</h3><div class="per">${esc(lab[s.kind]||"")} · ${esc(s.periodLabel||"")}</div>${esc(s.text||"")}</div>`).join("")||"<p style='color:var(--muted)'>Még nincs összefoglaló.</p>";
+}
+function renderNext(){
+  const nt=D.nextTalk;
+  $("nextTalk").textContent = nt&&nt.time ? `Legközelebb kb. ${nt.time}-kor beszélnek (±10 perc)` : "A következő beszélgetés ideje hamarosan kiderül";
+}
+function renderAll(){ renderNext(); renderPeople(); renderDiary(); renderCal(); renderSums(); }
+
+async function load(){
+  try{
+    const r=await fetch(FEED+(FEED.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    const fresh=await r.json();
+    const prevSeen=new Set(seenMsg);
+    D=fresh;
+    const msgs=allMessages();
+    if(firstLoad){
+      msgs.forEach(m=>seenMsg.add(m.id));
+      renderChatStatic(); renderAll(); firstLoad=false;
+      diaryIdx=Math.max(0,(D.diary||[]).length-1); renderDiary();
+    }else{
+      const news=msgs.filter(m=>!prevSeen.has(m.id));
+      news.forEach(m=>seenMsg.add(m.id));
+      renderAll();
+      if(news.length) revealNew(news);
+    }
+  }catch(e){
+    if(firstLoad) $("chat").innerHTML="<p style='text-align:center;color:var(--muted)'>A történet épp nem elérhető, próbálkozom újra…</p>";
+  }
+}
+load(); setInterval(load,15000);
+</script>
+</body>
+</html>

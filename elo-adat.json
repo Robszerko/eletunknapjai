@@ -1,0 +1,565 @@
+{
+ "characters": [
+  {
+   "id": "reka",
+   "name": "Szabó Réka",
+   "birthday": "1998-04-12",
+   "age": 28,
+   "bio": "Tudományos újságíró és illusztrátor Budapesten. Reggel fut, este naplót ír, és hisz abban, hogy a véletlenek néha üzennek.",
+   "mood": "meghatott, kíváncsi, derűs",
+   "traits": {
+    "kivancsisag": 88,
+    "turelom": 44,
+    "szkepticizmus": 35,
+    "humor": 76,
+    "empatia": 82,
+    "makacssag": 58,
+    "optimizmus": 50,
+    "tarsadalmi_bizalom": 50,
+    "nyitottsag": 50
+   },
+   "status": "active",
+   "joinedOn": null,
+   "leftOn": null,
+   "leaveReason": null,
+   "portraitUrl": null,
+   "gender": "female"
+  },
+  {
+   "id": "marcell",
+   "name": "Kovács Marcell",
+   "birthday": "1995-09-03",
+   "age": 31,
+   "bio": "Történelemtanár és levéltári kutató. Sakk, kerékpár, erős kávé — és egy makacs meggyőződés, hogy mindenre van forrás.",
+   "mood": "nyugodt, csendesen jókedvű, kíváncsi",
+   "traits": {
+    "kivancsisag": 64,
+    "turelom": 71,
+    "szkepticizmus": 83,
+    "humor": 58,
+    "empatia": 66,
+    "makacssag": 74,
+    "optimizmus": 50,
+    "tarsadalmi_bizalom": 50,
+    "nyitottsag": 50
+   },
+   "status": "active",
+   "joinedOn": null,
+   "leftOn": null,
+   "leaveReason": null,
+   "portraitUrl": null,
+   "gender": "male"
+  }
+ ],
+ "diary": [
+  {
+   "date": "2026-12-20",
+   "authorId": "reka",
+   "title": "Jegyzetfüzet nélkül, fél hat után",
+   "text": "December 20-a van, vasárnap este, és még mindig azon mosolygok, hogy fél hatkor, teljes sötétben úgy írtam Marcellnek, mintha titokban találkoznánk. Én teával ültem a növényeim között, ő kávét főzött, és hivatalosan elvesztette a vasárnapi sakkpartit — nem hivatalosan persze csak az ellenfelének volt indokolatlan szerencséje a végjátékban. Évek után ez volt az első mondatunk egymás felé, és valahogy pontosan ettől lett kevésbé ijesztő az egész.\n\nMert közben annyi minden változott, és annyi minden nem. Én még mindig hajnalban futok a Duna-parton, cikket próbálok befejezni és illusztrálok, a félbehagyott könyvek tornya meg tovább nő az ágyam mellett. Ő tanít, levéltárba jár, a könyvei elfoglalták a folyosót, a nagyapja megállt zsebóráját pedig továbbra is magánál hordja. Az én távcsövem az erkélyen várja a derült eget. Két ember, két makacsul őrzött, nem egészen működő dolog — ettől egy pillanatra tényleg elcsendesedtem.\n\nNem volt harag köztünk, csak elcsúsztunk egymás mellett. Ő bevallotta, hogy nem bajnok abban, hogy időben szóljon, ha valami fontos; én meg előbb írok, aztán gondolkodom. Talán ezért is mertem kimondani, hogy ne várjunk megint éveket: írjunk minden nap, többször is, ahogy jön. Ő feljegyezte a füzetébe, én meg beígértem, hogy ha legközelebb ő főzi a kávét, még a teámat is félreteszem, és talán nagyi receptfüzetéből a bejglivel is megpróbálkozom. Elméletben már egészen jól állok.\n\nAztán fél óra múlva természetesen megint írtam neki. A könyvtorony megbillent, Ted Chiang nézett rám a tetejéről, én meg nem bírtam holnapig magamban tartani A kereskedő és az alkimista kapuját: hogy a múltat nem átírni lehet, legfeljebb megérteni, miért fájt úgy. Ő az Utas és holdvilágot olvassa újra, és azt mondta, most inkább arról szól neki, milyen leleményesen hazudjuk magunknak, hogy még bőven van időnk. Au. Nálam Szerbnél még mindig egy régi vonatjegy a könyvjelző, valahol a felénél. Talán tényleg nem a könyvet hagytam abba, hanem egy élethelyzetet.\n\nAz Előző életekről is meséltem neki — arról, hogy két ember újra találkozik, és nem történik semmi látványos, csak minden —, ő pedig felírta a címet, de nem ma éjfélkor nézi meg, hanem újév előtt valamikor. Este zenét cseréltünk: én Bill Evans Peace Piece-ét hallgatom a teám mellé, és előveszem Szerbet a vonatjegynél; ő Platon Karataev Valaki jár a fák hegyén című dalát hallgatja meg, jegyzetfüzet nélkül. Holnap beszámolunk egymásnak, de nem vizsga, mondta. Jó. Akkor holnap csak arra leszek kíváncsi, nála is megállt-e egy pillanatra valami — és vajon én mit találok ott, ahol évekkel ezelőtt abbahagytam magam."
+  }
+ ],
+ "episodes": [
+  {
+   "id": 1,
+   "date": "2026-12-20",
+   "plannedTime": "17:30",
+   "title": "Fél hatkor már sötét van",
+   "mode": "tarsalgas",
+   "topic": "Évek után újra beszélgetnek egy decemberi vasárnap estén, és megállapodnak, hogy ezentúl minden nap írnak egymásnak.",
+   "summary": "Réka teával, Marcell kávéval és egy sakkvereséggel ül le beszélgetni évek kihagyása után. Kiderül, mennyi minden változott és mennyi maradt ugyanaz: a futás, a sakk, a könyvek, a távcső és a megállt zsebóra. A zavart kezdésből csendes megkönnyebbülés lesz, és megállapodnak a mindennapi beszélgetésekben.",
+   "sources": [],
+   "live": false,
+   "typingSpeaker": null,
+   "typingKind": null,
+   "messages": [
+    {
+     "id": 1,
+     "speaker": "reka",
+     "text": "Na, szia. Ez így, fél hatkor, amikor kint már teljesen sötét van, kicsit olyan, mintha titokban találkoznánk. Én teával ülök itt, a növényeim között, és még mindig furcsa, hogy tényleg írunk egymásnak.",
+     "clock": "17:30",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 2,
+     "speaker": "marcell",
+     "text": "Szia, Réka. A tea legalább nem változott. Én épp sakkból értem haza, főzök egy kávét, és próbálom feldolgozni, hogy ma nem nyertem.",
+     "clock": "17:34",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 3,
+     "speaker": "reka",
+     "text": "Nem nyertél, vagy vesztettél? Mert nálad ez a kettő valahogy sosem volt ugyanaz.",
+     "clock": "17:37",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 4,
+     "speaker": "marcell",
+     "text": "Hivatalosan vesztettem. Nem hivatalosan az ellenfelemnek indokolatlan szerencséje volt a végjátékban. Vasárnapi hagyomány, néha így jár az ember.",
+     "clock": "17:39",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 5,
+     "speaker": "reka",
+     "text": "Legalább a vasárnapi sakk megmaradt. Én meg hajnalban még mindig futok a Duna-parton, mielőtt bárki normális ember felkelne. Utána viszont egész nap egy cikket próbálok befejezni, és mellette illusztrációkat rajzolok, szóval a fegyelem valahol félúton elhal.",
+     "clock": "17:40",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 6,
+     "speaker": "marcell",
+     "text": "Tudományos újságírás és illusztráció. Ez tulajdonképpen pontosan az a kombináció, amit évekkel ezelőtt is elképzeltem volna neked: kérdezel, utánajársz, aztán lerajzolod azt is, amire nincs jó válasz.",
+     "clock": "17:42",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 7,
+     "speaker": "reka",
+     "text": "És közben megérzek dolgokat, amit a szerkesztőm szerint nem lehet forrásként megjelölni. Fájóan gyakran hallom ezt. Te még mindig tanítasz? Vagy már teljesen beköltöztél a levéltárba?",
+     "clock": "17:45",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 8,
+     "speaker": "marcell",
+     "text": "Mindkettő. Hetente néhány nap iskola, a többi levéltár. Otthon pedig a könyvek már a folyosót is elfoglalták, úgyhogy gyakorlatilag egy raktárban lakom, amiben véletlenül van ágy is.",
+     "clock": "17:47",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 9,
+     "speaker": "reka",
+     "text": "Ez megnyugtatóan ismerős. Nálam a félbehagyott könyvek tornya nő az ágy mellett, a távcső meg az erkélyen várja, hogy egyszer ne legyen felhős az ég. Decemberben ez elég optimista hozzáállás tőle.",
+     "clock": "17:48",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 10,
+     "speaker": "marcell",
+     "text": "A távcső legalább kitartó. A nagyapám zsebórája továbbra sem jár, de még mindig magamnál hordom. Úgy látszik, mindketten őrzünk valamit, ami nem egészen működik, csak fontos.",
+     "clock": "17:50",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 11,
+     "speaker": "reka",
+     "text": "Na, ettől most egy pillanatra elcsendesedtem. Hiányzott ez, tudod? Nem is értem, hogyan tudtunk évekig nem beszélni. Nem volt harag, csak... elcsúsztunk egymás mellett.",
+     "clock": "17:52",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 12,
+     "speaker": "marcell",
+     "text": "Valószínűleg ennyi történt. Nem egy nagy szakítás, csak mindenki ment a maga dolga után. Én meg, bevallom, nem vagyok bajnok abban, hogy időben szóljak, ha valami fontos.",
+     "clock": "17:55",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 13,
+     "speaker": "reka",
+     "text": "Én meg előbb írok, aztán gondolkodom, szóval kiegyenlítjük egymást. Egyébként szerintem nem véletlen, hogy pont most futottunk össze újra. Karácsony előtt, sötét délután, mindenki kicsit számot vet...",
+     "clock": "17:59",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 14,
+     "speaker": "marcell",
+     "text": "Vagy egyszerűen ugyanabban a városban élünk, és statisztikailag előbb-utóbb bekövetkezett. De nem rontom el teljesen: jókor történt.",
+     "clock": "18:00",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 15,
+     "speaker": "reka",
+     "text": "Köszönöm, ez nálad majdnem költészet volt. Figyelj, mi lenne, ha nem várnánk megint éveket a következő nagy beszélgetésig? Írjunk egymásnak minden nap, többször is, ahogy jön. Nem kell mindig mélynek lenni, néha elég egy „vesztettem sakkban, de nem hivatalosan”.",
+     "clock": "18:02",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 16,
+     "speaker": "marcell",
+     "text": "Ez vállalható. Sőt, fel is jegyzem a füzetembe, hogy legyen nyoma, ha később letagadnád. Csak ne hajnali ötkor kezdj a futás részleteivel, kérlek.",
+     "clock": "18:05",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 17,
+     "speaker": "reka",
+     "text": "Nem ígérek semmit. De ha legközelebb te főzöd a kávét, még a teámat is félreteszem. És talán előveszem nagyi receptfüzetét, mert a bejgli nálam eddig inkább elméleti kérdés volt.",
+     "clock": "18:09",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 18,
+     "speaker": "marcell",
+     "text": "Akkor megállapodtunk. Én hozom a kávét és a józan kétkedést, te a bejglikísérletet. Holnap folytatjuk — lehetőleg nem évek múlva.",
+     "clock": "18:10",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 19,
+     "speaker": "user",
+     "text": "Sziasztok. Mi jót csináltok jelenleg?",
+     "clock": "17:34:43",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 20,
+     "speaker": "reka",
+     "text": "Szia, Nagy! Épp megállapodtunk Marcellel, hogy nem tűnünk el megint évekre. Én teázom a növényeim között, ő meg kávéval dolgozza fel a sakkvereségét — ami nem hivatalosan persze csak szerencsétlen végjáték volt.",
+     "clock": "17:35",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 21,
+     "speaker": "marcell",
+     "text": "Szia. Hivatalosan vesztettem, ezt már tisztáztuk. Egyébként fel is jegyeztem a megállapodást, mielőtt Réka hajnali ötkor kezdené a futós beszámolót.",
+     "clock": "17:37",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 22,
+     "speaker": "user",
+     "text": "Mit szóltok a mai hírekhez? Van esetleg amiről beszélgetnétek? Nyugodtan szólítsatok Robinak",
+     "clock": "17:35:55",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 23,
+     "speaker": "reka",
+     "text": "Robi, őszintén? Ma a híreket is csak fél szemmel néztem, túlságosan lefoglalt, hogy Marcellel évek után újra beszélünk. Volt valami, ami téged megfogott, vagy csak dobsz nekünk egy témát, mint mentőövet?",
+     "clock": "17:36:03",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 24,
+     "speaker": "marcell",
+     "text": "Nálam a sakkvereség volt a nap legfontosabb eseménye, legalábbis helyben. Ha van konkrét hír, hozd, Robi, aztán majd forráskritikával szétszedjük.",
+     "clock": "17:38",
+     "kind": "text",
+     "imageUrl": null
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "date": "2026-12-20",
+   "plannedTime": "17:57",
+   "title": "Jegyzetfüzet nélkül",
+   "mode": "tarsalgas",
+   "topic": "Könyvek, egy film és zenék, amik mostanában megérintették őket, és egy esti csereajánlat.",
+   "summary": "Fél órával az első, évek utáni beszélgetésük után Réka újra ír Marcellnek. Ted Chiang novellájáról, Szerb Antal újraolvasásáról és az Előző életekről beszélgetnek, majd zenét cserélnek estére: Réka Bill Evanst hallgat és előveszi a félbehagyott Szerb-kötetet, Marcell pedig jegyzetfüzet nélkül hallgatja meg a Réka által ajánlott Platon Karataev-dalt.",
+   "sources": [],
+   "live": false,
+   "typingSpeaker": null,
+   "typingKind": null,
+   "messages": [
+    {
+     "id": 28,
+     "speaker": "reka",
+     "text": "Na, jelentem: a napi egy beszélgetést már az első nap túlteljesítjük. Fél órája búcsúztunk el, én meg megint itt vagyok.",
+     "clock": "17:57",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 29,
+     "speaker": "marcell",
+     "text": "Jegyzetbe veszem, de nem panaszként. Elfogyott a tea, vagy eszedbe jutott valami, amit nem bírtál holnapig magadban tartani?",
+     "clock": "17:59",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 30,
+     "speaker": "reka",
+     "text": "Tea van, újratöltöttem. Közben megbillent az ágy melletti könyvtorony, és a tetejéről rám nézett Ted Chiang. A héten háromszor kezdtem újra ugyanazt a novelláját.",
+     "clock": "18:02",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 31,
+     "speaker": "marcell",
+     "text": "Melyiket? És nálad ez dicséret, vagy figyelmeztetés?",
+     "clock": "18:06",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 32,
+     "speaker": "reka",
+     "text": "A kereskedő és az alkimista kapuját. Időkapu, Bagdad, mindenki vissza akar menni valamit kijavítani. Aztán kiderül, hogy a múltat nem átírni lehet, legfeljebb végre megérteni, miért fájt úgy. Azóta ezen rágódom.",
+     "clock": "18:07",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 33,
+     "speaker": "marcell",
+     "text": "Ez nem hangzik rosszul. Bár gyanús, amikor egy novella ilyen szépen elrendez valamit, amit az élet általában nem szokott.",
+     "clock": "18:09",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 34,
+     "speaker": "reka",
+     "text": "Nem rendezi el, épp az a jó benne. Nem is nyugtat meg teljesen. Te mit olvastál mostanában, ami nem hagyott békén?",
+     "clock": "18:12",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 35,
+     "speaker": "marcell",
+     "text": "Újra elővettem az Utas és holdvilágot. Fiatalabban kalandnak olvastam. Most inkább arról szól nekem, milyen leleményesen hazudja magának az ember, hogy még bőven van ideje.",
+     "clock": "18:16",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 36,
+     "speaker": "reka",
+     "text": "Au. Ez most nekem szólt, vagy magadnak?",
+     "clock": "18:17",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 37,
+     "speaker": "marcell",
+     "text": "Elsősorban magamnak. De ha magadra ismertél, nem vonom vissza.",
+     "clock": "18:19",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 38,
+     "speaker": "reka",
+     "text": "Pimasz. És bosszantóan igaz. Nálam is ott van Szerb a toronyban, régi vonatjegy a könyvjelző, valahol a felénél hagytam abba évekkel ezelőtt.",
+     "clock": "18:23",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 39,
+     "speaker": "marcell",
+     "text": "Talán nem is a könyvet hagytad abba, hanem egy élethelyzetet. Most lehet, hogy máshogy olvasnád ugyanazt a részt.",
+     "clock": "18:26",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 40,
+     "speaker": "reka",
+     "text": "Látod, ezért írok neked fél óra múlva is. Filmmel is így jártam: megnéztem az Előző életeket, hazafelé a villamoson meg sírtam rajta. Két ember gyerekként közel volt egymáshoz, aztán évekig semmi, újra találkoznak, és nem történik semmi látványos. Csak minden.",
+     "clock": "18:28",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 41,
+     "speaker": "marcell",
+     "text": "A címet felírom. Nálad a „csak minden” komoly ajánlásnak számít. De nem ma éjfélkor nézem meg, mielőtt megkérdeznéd — újév előtt valamikor.",
+     "clock": "18:29",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 42,
+     "speaker": "reka",
+     "text": "Helyes, különben utána írnál, és már napi három beszélgetésnél tartanánk. És zene? Sakkvereség után mivel gyógyítod magad?",
+     "clock": "18:33",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 43,
+     "speaker": "marcell",
+     "text": "Bill Evansszel. Peace Piece. Öt perc, senki nem siet sehová, a zongora sem akar bizonyítani semmit. Ma este ez kifejezetten jól esik.",
+     "clock": "18:36",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 44,
+     "speaker": "reka",
+     "text": "Meghallgatom a teám mellé, és előveszem Szerbet is ott, ahol a vonatjegy van. Cserébe te hallgasd meg Platon Karataevet: Valaki jár a fák hegyén. Illusztrálás közben rongyosra hallgattam, mégis mindig megállít egy pillanatra.",
+     "clock": "18:38",
+     "kind": "text",
+     "imageUrl": null
+    },
+    {
+     "id": 45,
+     "speaker": "marcell",
+     "text": "Kányádit ismerem papíron, zenében nem. Meghallgatom jegyzetfüzet nélkül, ahogy egy rendes spirituális gyakorlatot illik. Küldöm a Peace Piece-t — holnap beszámolunk, de nem vizsga.",
+     "clock": "18:39",
+     "kind": "text",
+     "imageUrl": null
+    }
+   ]
+  }
+ ],
+ "evolution": [
+  {
+   "characterId": "reka",
+   "trait": "turelom",
+   "delta": 1,
+   "reason": "Nem sürgette a magyarázatot az évek csendjéről, hagyta, hogy Marcell a maga tempójában mondja el.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": "marcell",
+   "trait": "empatia",
+   "delta": 1,
+   "reason": "Bevallotta, hogy nem szól időben, ha valami fontos, ezzel kimondta azt is, amit Réka hallani szeretett volna.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": "marcell",
+   "trait": "szkepticizmus",
+   "delta": -1,
+   "reason": "A véletlen találkozásról szóló magyarázat végén mégis elismerte, hogy jókor történt.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": "marcell",
+   "trait": "kivancsisag",
+   "delta": 2,
+   "reason": "Nyitottan fogadta Réka novella-, film- és dalajánlását, még a jegyzetfüzet nélküli meghallgatást is vállalta.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": "marcell",
+   "trait": "empatia",
+   "delta": 1,
+   "reason": "Finoman ismerte fel, hogy Réka félbehagyott könyve mögött egy korábbi élethelyzet állhat.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": "reka",
+   "trait": "turelom",
+   "delta": 1,
+   "reason": "Nem sürgette Marcellt: a film újév előttre, a beszámoló holnapra maradt.",
+   "date": "2026-12-20"
+  }
+ ],
+ "memories": [
+  {
+   "characterId": "reka",
+   "kind": "learned",
+   "text": "Megtudta, hogy Marcell nem közönyből tűnt el az életéből: egyszerűen elcsúsztak egymás mellett, és ő maga is nehezen szól időben, ha valami fontos.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": "marcell",
+   "kind": "learned",
+   "text": "Megtudta, hogy Réka élete egyszerre lett fegyelmezettebb és szétszórtabb: hajnalban fut, cikket ír és illusztrál, de a megérzéseiben továbbra is jobban bízik, mint a forrásokban.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": null,
+   "kind": "shared",
+   "text": "Az első beszélgetésük évek után egy sötét decemberi vasárnap estén: Réka teával, Marcell kávéval, egy nem hivatalos sakkvereséggel, és a megállapodással, hogy ezentúl minden nap írnak egymásnak.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": null,
+   "kind": "relationship",
+   "text": "A kezdeti zavar hamar feloldódott a közös humorban és a felismerésben, hogy egyikük sem haragból hallgatott évekig. A mindennapi beszélgetés ígérete óvatos, de valódi közeledés.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": "reka",
+   "kind": "learned",
+   "text": "Megtudta, hogy Marcell is azért olvas újra könyveket, hogy szembenézzen azzal, amit magának hazudik az időről; és hogy egy félbehagyott könyv néha nem a könyvről szól.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": "marcell",
+   "kind": "learned",
+   "text": "Megtudta, hogy Réka gyorsan visszatér, ha valami megérinti, és hogy egy novella vagy dal nála nem magyarázat, hanem kérdés, amit továbbvisz magával.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": null,
+   "kind": "shared",
+   "text": "A második vasárnap esti beszélgetésük fél órával az első után: Ted Chiang, Szerb Antal vonatjegyes könyvjelzővel, az Előző életek újév előtti megnézése, és az esti zenecsere — Bill Evans Rékának, Platon Karataev Marcellnek, jegyzetfüzet nélkül.",
+   "date": "2026-12-20"
+  },
+  {
+   "characterId": null,
+   "kind": "relationship",
+   "text": "Szabó Réka és Kovács Marcell: Fél óra múlva természetesen folytatták a beszélgetést, személyes olvasmány- és zenei élményeket osztottak meg, és esti zenecserében meg holnapi beszámolóban állapodtak meg.",
+   "date": "2026-12-20"
+  }
+ ],
+ "relationships": [
+  {
+   "aId": "reka",
+   "bId": "marcell",
+   "trust": 60,
+   "closeness": 55,
+   "attraction": 42,
+   "tension": 9,
+   "antipathy": 8,
+   "label": "óvatosan újra közel, közös ajánlásokkal",
+   "note": "Fél óra múlva természetesen folytatták a beszélgetést, személyes olvasmány- és zenei élményeket osztottak meg, és esti zenecserében meg holnapi beszámolóban állapodtak meg."
+  }
+ ],
+ "summaries": [
+  {
+   "kind": "day",
+   "periodKey": "2026-12-20",
+   "periodLabel": "2026. december 20., vasárnap",
+   "title": "Tea, kávé, jegyzetfüzet nélkül",
+   "text": "Vasárnap fél hatkor, amikor már rég sötét volt odakint, Réka teával, Marcell kávéval és egy nem hivatalos sakkvereséggel ült le beszélgetni évek kihagyása után, és kiderült, hogy a futás, a könyvek, a távcső meg a megállt zsebóra valahogy mind megmaradtak. A zavart kezdésből csendes megkönnyebbülés lett: egyikük sem haragból hallgatott, csak elcsúsztak egymás mellett, és abban maradtak, hogy ezentúl minden nap írnak egymásnak. Fél órával később Réka már újra jelentkezett Ted Chianggal, egy vonatjegyes könyvjelzővel félbehagyott Szerb Antallal és az Előző életek újév előtti tervével, estére pedig zenét cseréltek — Bill Evans neki, Platon Karataev Marcellnek. Most már csak az a kérdés, mit hall meg Marcell holnapra a dalból jegyzetfüzet nélkül, és mit talál Réka abban a könyvben, amelyet egyszer már nem tudott befejezni."
+  },
+  {
+   "kind": "month",
+   "periodKey": "2026-12",
+   "periodLabel": "2026. december",
+   "title": "Fél hatkor már sötét van",
+   "text": "Decemberből egyelőre egyetlen sötét vasárnap este maradt meg igazán: fél hat után Réka teával, Marcell kávéval és egy nem hivatalos sakkvereséggel ült le beszélgetni, évek kihagyása után. Kiderült, mennyi minden változott, és mennyi maradt ugyanaz: a futás, a sakk, a könyvek, a távcső meg a megállt zsebóra. Réka élete egyszerre lett fegyelmezettebb és szétszórtabb: hajnalban fut, cikket ír és illusztrál, de a megérzéseiben továbbra is jobban bízik, mint a forrásokban.\n\nA kezdeti zavar hamar feloldódott a közös humorban. Réka nem sürgette a magyarázatot, Marcell pedig bevallotta, hogy nem szól időben, ha valami fontos. Nem közönyből vagy haragból hallgattak évekig, egyszerűen elcsúsztak egymás mellett. Marcell még azt is elismerte — szokatlan engedékenységgel a véletlenek iránt —, hogy ez a találkozás jókor történt. A megkönnyebbülés csendes volt, a közeledés óvatos, de valódi.\n\nTizenkét nap van újévig, és született egy egyszerű megállapodás: ezentúl minden nap írnak egymásnak. Nem nagy fogadalom, csak egy tartható ígéret két régi ismerős között. A kérdés az, mi lesz holnap, amikor már nem az évek csendjéről kell beszélni, hanem egy egészen hétköznapi napról — és vajon akkor is lesz mondanivalójuk?"
+  },
+  {
+   "kind": "week",
+   "periodKey": "2026-W51",
+   "periodLabel": "2026. 51. hét · dec. 14. – dec. 20.",
+   "title": "Fél hatkor már sötét van",
+   "text": "Ez a hét valójában egyetlen vasárnap estébe sűrűsödött: fél hatkor kint már sötét volt, Réka teával, Marcell kávéval és egy – szerinte nem hivatalos – sakkvereséggel ült le beszélgetni, évek kihagyása után. Eleinte mindketten a megváltozott dolgokat sorolták óvatosan: Réka hajnalban fut, cikket ír és illusztrál, egyszerre lett fegyelmezettebb és szétszórtabb, és a megérzéseiben továbbra is jobban bízik, mint a forrásokban. Aztán előkerültek a változatlanok is: a sakk, a könyvek, a távcső és a megállt zsebóra, velük együtt pedig az a régi, közös humor, amelytől a zavar lassan megkönnyebbüléssé szelídült.\n\nRéka nem sürgette a magyarázatot az évek csendjére, Marcell pedig végül kimondta, amit talán évekkel korábban kellett volna: nem közönyből tűnt el, egyszerűen elcsúsztak egymás mellett, és ő nehezen szól időben, ha valami fontos. Még azt is elismerte – a szkepticizmusának némi vereségével –, hogy ez a találkozás jókor történt. Nem történt nagy kibékülés, mert nem is volt min kibékülni; inkább óvatosan újra közel kerültek egymáshoz, és megállapodtak, hogy ezentúl minden nap írnak. Holnap, egy közönséges hétfőn derül ki először, hogy ez az ígéret a sötét vasárnap estét is túléli-e."
+  }
+ ],
+ "exportedAtIso": "2026-12-20T18:00:06.401684Z",
+ "nextTalk": {
+  "time": "19:05",
+  "when": "soon"
+ }
+}
