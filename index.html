@@ -200,6 +200,7 @@ $("beepBtn").onclick=()=>{ beepOn=!beepOn; $("beepBtn").textContent = beepOn?"ðŸ
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
   ["chat","people","diary","cal","sum"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  try{const gcPaths={chat:"/tab/chat",people:"/tab/szereplok",diary:"/tab/naplo",cal:"/tab/naptar",sum:"/tab/osszefoglalok"};if(window.goatcounter&&window.goatcounter.count&&gcPaths[b.dataset.tab])window.goatcounter.count({path:gcPaths[b.dataset.tab],event:true});}catch(e){}
   window.scrollTo({top:0,behavior:"smooth"});
 });
 
@@ -427,5 +428,6 @@ async function load(){
 }
 load(); setInterval(load,15000);
 </script>
+<script data-goatcounter="https://eletunknapjai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
