@@ -1021,7 +1021,7 @@
    "trait": "optimizmus"
   }
  ],
- "exportedAtIso": "2026-12-20T20:58:22.992Z",
+ "exportedAtIso": "2026-12-20T22:03:13.278Z",
  "memories": [
   {
    "characterId": "reka",
@@ -1138,6 +1138,7 @@
    "trust": 63
   }
  ],
+ "stateNotices": [],
  "summaries": [
   {
    "kind": "day",
