@@ -698,6 +698,7 @@
    "trait": "humor"
   }
  ],
+ "exportedAtIso": "2026-12-20T18:25:00.757Z",
  "memories": [
   {
    "characterId": "reka",
@@ -772,6 +773,11 @@
    "text": "Szabó Réka és Kovács Marcell: Marcell magától hozta előbbre a beszámolót, Réka személyes emléket osztott meg az egri jegyről; a kvázi-hold metaforája vonzalmat és enyhe feszültséget is hozott, de holnapra is megmaradt az ígéret."
   }
  ],
+ "nextTalk": {
+  "date": "2026-12-20",
+  "time": "19:35",
+  "when": "today"
+ },
  "relationships": [
   {
    "aId": "reka",
@@ -807,11 +813,5 @@
    "text": "Ez a hét valójában egyetlen vasárnap estébe sűrűsödött: fél hatkor kint már sötét volt, Réka teával, Marcell kávéval és egy – szerinte nem hivatalos – sakkvereséggel ült le beszélgetni, évek kihagyása után. Eleinte mindketten a megváltozott dolgokat sorolták óvatosan: Réka hajnalban fut, cikket ír és illusztrál, egyszerre lett fegyelmezettebb és szétszórtabb, és a megérzéseiben továbbra is jobban bízik, mint a forrásokban. Aztán előkerültek a változatlanok is: a sakk, a könyvek, a távcső és a megállt zsebóra, velük együtt pedig az a régi, közös humor, amelytől a zavar lassan megkönnyebbüléssé szelídült.\n\nRéka nem sürgette a magyarázatot az évek csendjére, Marcell pedig végül kimondta, amit talán évekkel korábban kellett volna: nem közönyből tűnt el, egyszerűen elcsúsztak egymás mellett, és ő nehezen szól időben, ha valami fontos. Még azt is elismerte – a szkepticizmusának némi vereségével –, hogy ez a találkozás jókor történt. Nem történt nagy kibékülés, mert nem is volt min kibékülni; inkább óvatosan újra közel kerültek egymáshoz, és megállapodtak, hogy ezentúl minden nap írnak. Holnap, egy közönséges hétfőn derül ki először, hogy ez az ígéret a sötét vasárnap estét is túléli-e.",
    "title": "Fél hatkor már sötét van"
   }
- ],
- "exportedAtIso": "2026-12-20T18:19:24.862Z",
- "nextTalk": {
-  "date": "2026-12-20",
-  "time": "19:35",
-  "when": "today"
- }
+ ]
 }
