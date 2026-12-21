@@ -460,7 +460,7 @@ function renderPeople(){
   for(const c of (D.characters||[])){
     html+=`<div class="card">${c.portraitUrl?`<img class="portrait" src="${esc(c.portraitUrl)}" alt="${esc(c.name)} portréja">`:""}<h3 style="color:${colorOf(c.id)}">${esc(c.name)}</h3>
     <div class="meta">${c.age?c.age+" éves · ":""}${c.birthday?"született: "+esc(huDate(c.birthday)):""}${c.status&&c.status!=="active"?" · jelenleg távol":""}</div>
-    <p>${esc(c.bio||"")}</p>${c.mood?`<p style="color:var(--muted)"><em>Hangulata: ${esc(c.mood)}</em></p>`:""}
+    <p>${esc(c.bio||"")}</p>${c.appearance?`<p><strong>Külseje:</strong> ${esc(c.appearance)}</p>`:""}${c.mood?`<p style="color:var(--muted)"><em>Hangulata: ${esc(c.mood)}</em></p>`:""}
     ${Object.entries(c.traits||{}).map(([k,v])=>meter(TRAIT_LAB[k]||k,v)).join("")}</div>`;
   }
   html+=`</div>`;
