@@ -66,7 +66,7 @@ nav.tabs button.on{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff;
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
 .cal .dow{text-align:center;color:var(--muted);font-size:13px;padding:4px 0}
 .cal .day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid transparent;font-size:15px;color:#b9a8c4}
-.cal .day.has{border-color:var(--line);background:#fff;color:var(--ink);cursor:pointer;font-weight:bold}
+.cal .day.has{border-color:transparent;cursor:pointer;font-weight:bold}
 .cal .day.sel{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff}
 .calhead{display:flex;justify-content:space-between;align-items:center}
 .calhead button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px}
@@ -80,6 +80,8 @@ footer{text-align:center;color:#cbb9dd;font-size:13.5px;margin-top:22px;line-hei
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .chips button{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
 .chips button.on{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff;border-color:transparent}
+.chips button.latest:not(.on){box-shadow:inset 0 0 0 2px #e8a13a}
+.chips .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22a06b;margin-right:6px;animation:bl 1.2s infinite}
 .emptychat{text-align:center;color:var(--muted);padding:34px 12px;line-height:1.7}
 .emptychat .big{font-size:20px;color:var(--ink);margin-bottom:6px}
 @media(max-width:560px){.bub{max-width:84%;font-size:15.5px}.wrap{padding:10px 8px 80px}nav.tabs button{padding:8px 12px;font-size:14px}}
@@ -89,7 +91,7 @@ footer{text-align:center;color:#cbb9dd;font-size:13.5px;margin-top:22px;line-hei
 body{background:var(--bodybg);background-attachment:fixed}
 .sub{color:var(--subink)} footer{color:var(--footink)}
 nav.tabs button{background:var(--tabbg);color:var(--tabink)}
-.card,.sum,.rel,.eplink,.beepbtn,.voicebtn,.pager button,.calhead button,.cal .day.has{background:var(--card);color:var(--ink)}
+.card,.sum,.rel,.eplink,.beepbtn,.voicebtn,.pager button,.calhead button{background:var(--card);color:var(--ink)}
 .bub{background:var(--bub)} .msg.right .bub{background:var(--bubr)}
 .diarypage{background:var(--diarybg);color:var(--ink)}
 .track{background:var(--track)}
@@ -137,6 +139,15 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 .unreaddivider::before,.unreaddivider::after{content:"";flex:1;border-top:2px dashed rgba(179,84,122,.55)}
 .msg.unread .bub{outline:2px solid rgba(232,161,58,.75);outline-offset:1px}
 .msg.firstunread .bub{animation:upulse 1.1s ease-in-out 2}
+.cal .day.has{background:linear-gradient(135deg,rgba(179,84,122,.95),rgba(232,161,58,.95));color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(179,84,122,.35)}
+.cal .day.today{outline:3px solid var(--accent);outline-offset:2px}
+.cal .day.sel{background:linear-gradient(135deg,#8a2438,#b3547a);color:#fff;box-shadow:inset 0 0 0 2px rgba(255,227,179,.95),0 3px 10px rgba(138,36,56,.45)}
+.callegend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:10px;color:var(--muted);font-size:13px}
+.callegend .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.callegend .sw.has{background:linear-gradient(135deg,rgba(179,84,122,.95),rgba(232,161,58,.95))}
+.callegend .sw.today{border:2px solid var(--accent);background:transparent}
+.callegend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e8a13a;border:1.5px solid #fff;vertical-align:0;margin-right:5px}
+.ephead{scroll-margin-top:90px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
@@ -167,6 +178,7 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 <div class="histcal hidden" id="histCal">
 <div class="calhead"><button id="histPrev">‹</button><strong id="histTitle"></strong><button id="histNext">›</button></div>
 <div class="cal" id="histGrid"></div>
+<div class="callegend"><span><span class="sw has"></span>beszélgetés volt</span><span><span class="sw today"></span>ma</span><span><span class="dot"></span>új üzenet</span></div>
 <div id="histDay"></div>
 </div>
 <div id="stateNotices"></div>
@@ -185,6 +197,7 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 <section class="panel hidden" id="tab-cal">
 <div class="calhead"><button id="calPrev">‹</button><strong id="calTitle"></strong><button id="calNext">›</button></div>
 <div class="cal" id="calGrid"></div>
+<div class="callegend"><span><span class="sw has"></span>beszélgetés volt</span><span><span class="sw today"></span>ma</span><span><span class="dot"></span>új üzenet</span></div>
 <div id="calDay"></div>
 </section>
 
@@ -456,6 +469,7 @@ function checkMarkRead(){
     document.querySelectorAll("#chat .msg.unread").forEach(el=>el.classList.remove("unread","firstunread"));
     document.querySelectorAll("#chat .unreaddivider").forEach(el=>el.remove());
     renderUnread();
+    if(chatView.mode==="today") renderTodayBanner();
     if(!$("histCal").classList.contains("hidden")) renderHistCal();
     renderCal();
   }
@@ -464,6 +478,18 @@ let scrollTick=false;
 window.addEventListener("scroll",()=>{ if(scrollTick) return; scrollTick=true; setTimeout(()=>{scrollTick=false; checkMarkRead(); maybeResumePlayback();},180); },{passive:true});
 window.addEventListener("resize",()=>setTimeout(checkMarkRead,200));
 document.addEventListener("visibilitychange",()=>setTimeout(()=>{ checkMarkRead(); maybeResumePlayback(); renderUnread(); },300));
+function renderTodayBanner(){
+  const today=todayIso();
+  const eps=epsOn(today);
+  const latest=eps[eps.length-1];
+  $("chatBanner").innerHTML=`<div class="histbanner"><span>🗓 <strong>Mai chat</strong> · ${esc(huDate(today))}</span></div>`
+    +(eps.length?`<div class="chips">${eps.map(e=>{const liveChip=liveActive()&&latest&&e.id===latest.id;return `<button data-today-chip="${e.id}" class="${latest&&e.id===latest.id?"on latest":""}" aria-label="${esc(timeLabel(e))}: ${esc(e.title||"")} — beszélgetés megnyitása${epUnread(e)?" (olvasatlan)":""}${liveChip?" (éppen beszélgetnek)":""}" title="${esc(e.title||"")}">${liveChip?'<span class="livedot" aria-hidden="true"></span>':""}${esc(timeLabel(e))}${epUnread(e)?'<span class="newmark">Új</span>':""}</button>`;}).join("")}</div>`:"");
+  $("chatBanner").querySelectorAll("[data-today-chip]").forEach(b=>b.onclick=()=>{
+    $("chatBanner").querySelectorAll("[data-today-chip]").forEach(x=>x.classList.toggle("on",x===b));
+    const el=document.querySelector(`#chat [data-ep-head="${b.dataset.todayChip}"]`);
+    if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+}
 function renderChatView(){
   const today=todayIso();
   $("chatDate").textContent=new Date().toLocaleDateString("hu-HU",{timeZone:"Europe/Budapest",year:"numeric",month:"long",day:"numeric",weekday:"long"});
@@ -478,12 +504,11 @@ function renderChatView(){
     renderedEps=new Set(ep?[ep.id]:[]);
     $("chat").innerHTML=ep?epHtml(ep):"<p style='text-align:center;color:var(--muted)'>Ezen a napon nem beszéltek.</p>";
   }else{
-    $("chatBanner").innerHTML="";
+    renderTodayBanner();
     const eps=epsOn(today);
     renderedEps=new Set(eps.map(e=>e.id));
     if(!eps.length){
-      const nt=D.nextTalk;
-      $("chat").innerHTML=`<div class="emptychat"><div class="big">Ma még tiszta a chat</div>${nt&&nt.time?`Legközelebb kb. ${esc(nt.time)}-kor beszélnek (±10 perc).`:"A következő beszélgetés ideje hamarosan kiderül."}<br><span style="font-size:14px">A korábbi napok beszélgetéseit az „Előzmény chatek” gombbal érheted el.</span></div>`;
+      $("chat").innerHTML=`<div class="emptychat"><div class="big">Ma még tiszta a chat</div>${esc(nextTalkText())}.<br><span style="font-size:14px">A korábbi napok beszélgetéseit az „Előzmény chatek” gombbal érheted el.</span></div>`;
     }else{
       $("chat").innerHTML=eps.map(epHtml).join("");
     }
@@ -502,7 +527,7 @@ function renderHistCal(){
   const unreadDates=unreadInfo().dates;
   for(let d=1;d<=days;d++){
     const iso=`${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-    html+=`<div class="day ${dates.has(iso)?"has":""} ${chatView.date===iso?"sel":""}" data-date="${iso}">${d}${unreadDates.has(iso)?'<span class="newdot" title="Új üzenet"></span>':""}</div>`;
+    html+=`<div class="day ${dates.has(iso)?"has":""} ${chatView.date===iso?"sel":""} ${iso===todayIso()?"today":""}" data-date="${iso}">${d}${unreadDates.has(iso)?'<span class="newdot" title="Új üzenet"></span>':""}</div>`;
   }
   $("histGrid").innerHTML=html;
   $("histGrid").querySelectorAll(".day.has").forEach(el=>el.onclick=()=>{
@@ -570,6 +595,7 @@ function ensureEpHead(m){
     const div=document.createElement("div"); div.innerHTML=epHeadHtml(ep);
     $("chat").appendChild(div.firstElementChild);
     renderedEps.add(ep.id);
+    if(chatView.mode==="today") renderTodayBanner();
   }
 }
 async function playQueue(){
@@ -662,7 +688,7 @@ function renderCal(){
   const unreadDates=unreadInfo().dates;
   for(let d=1;d<=days;d++){
     const iso=`${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-    html+=`<div class="day ${dates.has(iso)?"has":""}" data-date="${iso}">${d}${unreadDates.has(iso)?'<span class="newdot" title="Új üzenet"></span>':""}</div>`;
+    html+=`<div class="day ${dates.has(iso)?"has":""} ${iso===todayIso()?"today":""}" data-date="${iso}">${d}${unreadDates.has(iso)?'<span class="newdot" title="Új üzenet"></span>':""}</div>`;
   }
   $("calGrid").innerHTML=html;
   $("calGrid").querySelectorAll(".day.has").forEach(el=>el.onclick=()=>{
@@ -700,10 +726,31 @@ function renderNotices(){
     return `<div class="statenotice">🌱 ${when?`<strong>${esc(String(when).slice(0,16).replace("T"," "))}</strong> · `:""}${esc(t)}</div>`;
   }).join("");
 }
+function nextTalkText(){
+  const nt=D&&D.nextTalk;
+  const now=new Date();
+  const bp=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Budapest",hour:"2-digit",hour12:false}).format(now);
+  const nowH=Number(bp)%24;
+  if(nowH>=23||nowH<6) return "Éjszaka van, alszanak — reggel írnak újra";
+  if(!nt||!nt.time) return "Hamarosan újra írnak egymásnak";
+  const h=Number(String(nt.time).slice(0,2));
+  const part=h<6?"reggel":h<9?"reggel":h<12?"délelőtt":h<14?"dél körül":h<18?"délután":h<22?"este":"késő este";
+  const today=todayIso();
+  if(nt.date&&nt.date>today){
+    const tomorrow=new Date(now.getTime()+86400000);
+    const tomIso=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit"}).format(tomorrow);
+    if(nt.date===tomIso) return `Holnap ${part} írnak újra`;
+    return "A következő napokban írnak újra";
+  }
+  if(h<6) return "Éjszaka van, alszanak — reggel írnak újra";
+  const nowClock=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hour12:false}).format(now);
+  const mins=t=>Number(String(t).slice(0,2))*60+Number(String(t).slice(3,5));
+  if(mins(nt.time)-mins(nowClock)<=10) return "Bármelyik pillanatban írhatnak egymásnak";
+  return `Ma ${part} még írnak egymásnak`;
+}
 function renderNext(){
   if(liveActive()){ $("nextTalk").textContent="💬 Éppen beszélgetnek…"; return; }
-  const nt=D.nextTalk;
-  $("nextTalk").textContent = nt&&nt.time ? `Legközelebb kb. ${nt.time}-kor beszélnek (±10 perc)` : "A következő beszélgetés ideje hamarosan kiderül";
+  $("nextTalk").textContent = nextTalkText();
 }
 
 const POLL_API="https://eletunknapjai-szavazas.androjid21-2c2.workers.dev";
@@ -823,6 +870,7 @@ async function load(){
       news.forEach(m=>seenMsg.add(m.id));
       const newDiary=diaryUnreadList().filter(e=>!prevDiarySigs.has(diarySig(e)));
       renderAll();
+      if(chatView.mode==="today") renderTodayBanner();
       if(!$("histCal").classList.contains("hidden")) renderHistCal();
       if(news.length){
         unreadPulse=true;
