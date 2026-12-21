@@ -858,19 +858,46 @@ function inferredMode(){
   if(strainedText||tension>=15||antipathy>=15) return "strained";
   return "normal";
 }
+function clockMins(s){ const m=String(s||"").match(/^(\d{1,2}):(\d{2})/); return m?Number(m[1])*60+Number(m[2]):null; }
+function diaryPendingInfo(raw,label,until){
+  const now=bpNow(), today=now.date;
+  const diaryToday=((D&&D.diary)||[]).some(e=>e&&e.date===today);
+  const labelDiary=/napl/i.test(label)&&/(hamarosan|ír|készül|vár)/i.test(label);
+  // Friss mai naplóbejegyzés mindig felülírja az esetleg beragadt exportált jelzést.
+  if(diaryToday) return {pending:false,labelDiary};
+  const flagDiary=raw.diaryPending===true||raw.diary_pending===true||/diary|naplo/i.test(String(raw.phase||raw.state||raw.status||""));
+  const nt=D&&D.nextTalk;
+  const talkAheadToday=!!(nt&&nt.date===today&&until!==null&&until>0);
+  // Az exportált naplójelzést előnyben részesítjük, de csak este és csak akkor,
+  // ha ma már nem áll előttünk újabb beszélgetés (beragadt jelzés ellen).
+  const exported=(labelDiary||flagDiary)&&now.mins>=17*60&&!talkAheadToday;
+  // Exportált jelzés nélkül is óvatosan következtetünk: a legutóbbi beszélgetés
+  // ma este ért véget, ma már nincs több (következő holnap/később, vagy egyáltalán
+  // nincs megadva és már késő este van), és mai naplóbejegyzés még nincs.
+  const eps=[...((D&&D.episodes)||[])].filter(e=>e&&hasMsgs(e));
+  const last=eps.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||(epLastId(a)-epLastId(b))).pop();
+  const endMins=last?clockMins(last.lastMessageClock||(last.messages[last.messages.length-1]||{}).clock||last.plannedTime):null;
+  const noMoreToday=!!(nt&&nt.date&&nt.date>today)||/tomorrow|holnap/i.test(String((nt&&nt.when)||""))||(!(nt&&nt.date)&&now.mins>=21*60);
+  const inferred=!!(last&&last.date===today&&!last.live&&!last.typingSpeaker&&endMins!==null&&endMins>=18*60&&endMins<=now.mins&&now.mins>=18*60&&noMoreToday);
+  return {pending:exported||inferred,labelDiary};
+}
 function readerStatus(){
   const raw=(D&&D.readerStatus)||{};
   const mode=["normal","strained","conflict"].includes(raw.mode)?raw.mode:inferredMode();
   const until=minutesUntilNext();
-  const imminent=mode==="normal"&&until!==null&&until<=30&&until>=-180;
-  return {mode,imminent,label:typeof raw.label==="string"?raw.label.trim():"",until};
+  const label=typeof raw.label==="string"?raw.label.trim():"";
+  const diary=diaryPendingInfo(raw,label,until);
+  const imminent=mode==="normal"&&!diary.pending&&until!==null&&until<=30&&until>=-180;
+  return {mode,imminent,label,until,diaryPending:diary.pending,labelDiary:diary.labelDiary};
 }
 function nextTalkText(){
   const st=readerStatus();
+  // A komoly konfliktus csendje mindent felülír, a naplóra várást is.
   if(st.mode==="conflict") return "Csend van közöttük. Bármikor jöhet egy váratlan üzenet — akár éjjel is.";
-  if(st.mode==="strained") return (st.label&&!/(nemsokára|hamarosan|még írnak|írnak újra|bármelyik pillanatban)/i.test(st.label))?st.label.replace(/\.$/,""):"Feszültség van közöttük. Nem tudni, mikor írnak újra — egy váratlan üzenet bármikor jöhet.";
+  if(st.diaryPending) return (st.labelDiary?st.label:"A mai beszélgetések véget értek. Réka hamarosan naplót ír").replace(/\.$/,"");
+  if(st.mode==="strained") return (st.label&&!st.labelDiary&&!/(nemsokára|hamarosan|még írnak|írnak újra|bármelyik pillanatban)/i.test(st.label))?st.label.replace(/\.$/,""):"Feszültség van közöttük. Nem tudni, mikor írnak újra — egy váratlan üzenet bármikor jöhet.";
   if(st.imminent) return "Bármelyik pillanatban jöhet üzenet.";
-  if(st.label&&!/bármelyik pillanatban/i.test(st.label)) return st.label.replace(/\.$/,"");
+  if(st.label&&!st.labelDiary&&!/bármelyik pillanatban/i.test(st.label)) return st.label.replace(/\.$/,"");
   const nt=D&&D.nextTalk;
   const now=bpNow();
   if(now.hour>=23||now.hour<6) return "Éjszaka van, alszanak — reggel írnak újra";
@@ -892,7 +919,7 @@ function renderNext(){
   el.classList.toggle("conflict",st.mode==="conflict"&&!liveActive());
   el.classList.toggle("imminent",st.imminent&&!liveActive());
   if(liveActive()){ el.textContent="💬 Éppen beszélgetnek…"; return; }
-  el.textContent=nextTalkText()+(st.mode==="normal"&&!st.imminent?".":"");
+  el.textContent=nextTalkText()+((st.mode==="normal"&&!st.imminent)||(st.diaryPending&&st.mode!=="conflict")?".":"");
 }
 let relStripOpen=true, prevRelValues=null;
 try{ relStripOpen=localStorage.getItem("eletunknapjai-relstrip")!=="closed"; }catch(e){}
