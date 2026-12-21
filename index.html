@@ -159,7 +159,6 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 .relstrip.conflict{border-color:rgba(179,84,122,.75);box-shadow:0 8px 26px rgba(138,36,56,.28)}
 .relhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .reltitle{font-size:13.5px;font-weight:800;letter-spacing:.01em}
-.relsummary{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .reltoggle{font:inherit;flex:0 0 auto;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:4px 11px;font-size:12.5px}
 .relgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:8px}
 .relmetric{min-width:0;padding:6px 7px;border-radius:11px;border:1px solid transparent;transition:background .4s,border-color .4s}
@@ -174,7 +173,7 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 .relmetric.neg .rfill{background:linear-gradient(90deg,#7a5ba5,#c0392b)}
 .nexttalk.conflict{border-color:rgba(242,167,187,.85);background:rgba(74,20,32,.55);color:#ffe3ec}
 .nexttalk.imminent{border-color:rgba(255,217,160,.95);box-shadow:0 0 0 4px rgba(232,161,58,.18)}
-@media(max-width:560px){.relstrip{top:56px;padding:8px 8px 9px}.relgrid{gap:5px}.relmetric{padding:5px 4px}.relmetric .rlab{font-size:10.5px}.relmetric .rval{font-size:15px}.relsummary{display:none}}
+@media(max-width:560px){.relstrip{top:56px;padding:8px 8px 9px}.relgrid{gap:5px}.relmetric{padding:5px 4px}.relmetric .rlab{font-size:10.5px}.relmetric .rval{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.relmetric.changed{animation:none}.relmetric .rfill{transition:none}}
 </style>
 </head>
@@ -921,10 +920,9 @@ function renderRelStrip(){
   prevRelValues={...values};
   const st=readerStatus();
   const open=relStripOpen||st.mode==="conflict";
-  const summary=REL_METRICS.map(([key,lab])=>`${lab} ${values[key]}`).join(" · ");
   const title=st.mode==="conflict"?"Köztük most — vita alatt":st.mode==="strained"?"Köztük most — feszültebben":"Köztük most";
   box.className="relstrip"+(st.mode==="conflict"?" conflict":"");
-  box.innerHTML=`<div class="relhead"><span class="reltitle">${title}</span><span class="relsummary">${esc(summary)}</span><button class="reltoggle" type="button" aria-expanded="${open?"true":"false"}">${open?"Összecsukom":"Mutatom"}</button></div>`
+  box.innerHTML=`<div class="relhead"><span class="reltitle">${title}</span><button class="reltoggle" type="button" aria-expanded="${open?"true":"false"}">${open?"Összecsukom":"Mutatom"}</button></div>`
     +(open?`<div class="relgrid">${REL_METRICS.map(([key,lab,neg])=>{
       const d=deltas[key]||0;
       const delta=d?`<span class="rdelta ${d>0?"up":"down"}" title="Változás az utolsó üzenet óta">${d>0?"▲ +":"▼ "}${d}</span>`:"";
