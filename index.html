@@ -53,6 +53,7 @@ nav.tabs button.on{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff;
 .diarypage{background:linear-gradient(180deg,#fffdf4,#fdf6e3);border:1px solid #e5d5ae;border-radius:8px 18px 18px 8px;padding:26px 24px;box-shadow:inset 14px 0 24px -18px rgba(120,90,40,.55),0 10px 30px rgba(0,0,0,.18);line-height:1.75;font-size:16.5px;white-space:pre-wrap}
 .diarypage .dd{color:#9a7b4f;font-style:italic;margin-bottom:4px}
 .diarypage .dt{font-size:22px;font-weight:bold;margin-bottom:12px}
+.diarypage .dw{color:#9a7b4f;font-size:14px;margin:-8px 0 12px}
 .pager{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px}
 .pager button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 18px}
 .pager button:disabled{opacity:.4;cursor:default}
@@ -145,12 +146,13 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 <nav class="tabs" id="tabs">
 <button data-tab="chat" class="on">Chat<span class="tabbadge hidden" id="chatBadge"></span></button>
 <button data-tab="people">Szereplők</button>
-<button data-tab="diary">Réka naplója</button>
+<button data-tab="diary">Réka naplója<span class="tabbadge hidden" id="diaryBadge"></span></button>
 <button data-tab="cal">Naptár</button>
 <button data-tab="sum">Összefoglalók</button>
 <button data-tab="poll">Szavazás</button>
 </nav>
 <button class="unreadbanner hidden" id="unreadBanner" type="button"></button>
+<button class="unreadbanner hidden" id="diaryBanner" type="button"></button>
 
 <section class="panel" id="tab-chat">
 <div class="bar"><span id="chatDate" style="color:var(--muted);font-size:14px"></span>
@@ -194,6 +196,8 @@ let D = null, seenMsg = new Set(), firstLoad = true, beepOn = true, audioCtx = n
 let diaryIdx = 0, calCursor = null, revealQueue = [], revealing = false;
 let chatView = {mode:"today", date:null, epId:null}, histCursor = null, renderedEps = new Set();
 let lastReadId = null, unreadPulse = false;
+let lastReadDiary = null, diaryPulse = false;
+try{ const v=localStorage.getItem("eletunknapjai-last-read-diary"); if(v!==null && v!=="") lastReadDiary=v; }catch(e){}
 try{ const v=localStorage.getItem("eletunknapjai-last-read-msg"); if(v!==null && v!=="") lastReadId=Number(v)||0; }catch(e){}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -239,6 +243,7 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   try{const gcPaths={chat:"/tab/chat",people:"/tab/szereplok",diary:"/tab/naplo",cal:"/tab/naptar",sum:"/tab/osszefoglalok",poll:"/tab/szavazas"};if(window.goatcounter&&window.goatcounter.count&&gcPaths[b.dataset.tab])window.goatcounter.count({path:gcPaths[b.dataset.tab],event:true});}catch(e){}
   if(b.dataset.tab==="chat" && D){ renderChatView(); setTimeout(checkMarkRead,600); }
   if(b.dataset.tab==="cal" && D) renderCal();
+  if(b.dataset.tab==="diary" && D){ const list=diaryUnreadList(); if(list.length){ const ds=diaryEntries(); diaryIdx=Math.max(0,ds.findIndex(e=>diarySig(e)===diarySig(list[0]))); } renderDiary(); }
   window.scrollTo({top:0,behavior:"smooth"});
 });
 
@@ -305,6 +310,62 @@ function epUnread(ep){ return lastReadId!==null && epLastId(ep)>lastReadId && (e
 function saveRead(){ try{localStorage.setItem("eletunknapjai-last-read-msg",String(lastReadId??0));}catch(e){} }
 function initReadState(){
   if(lastReadId===null){ lastReadId=latestMsgId(); saveRead(); }
+  if(lastReadDiary===null){ const ds=diaryEntries(); lastReadDiary=ds.length?diarySig(ds[ds.length-1]):""; saveDiaryRead(); }
+}
+function diaryEntries(){
+  return [...(D?.diary||[])].sort((a,b)=> a.date!==b.date ? (a.date<b.date?-1:1) : ((a.id||0)-(b.id||0)) || String(a.writtenClock||"").localeCompare(String(b.writtenClock||"")));
+}
+function diarySig(e){ return e.id!=null ? "id:"+e.id : "d:"+e.date+"|"+(e.title||""); }
+function diaryUnreadList(){
+  if(!D || lastReadDiary===null) return [];
+  const ds=diaryEntries();
+  const idx=ds.findIndex(e=>diarySig(e)===lastReadDiary);
+  if(idx>=0) return ds.slice(idx+1);
+  if(lastReadDiary.startsWith("id:")){ const n=Number(lastReadDiary.slice(3))||0; return ds.filter(e=>(e.id||0)>n); }
+  return [];
+}
+function saveDiaryRead(){ try{localStorage.setItem("eletunknapjai-last-read-diary",String(lastReadDiary??""));}catch(e){} }
+function updateDocTitle(){
+  const chatNew=unreadInfo().msgs.length>0, diaryNew=diaryUnreadList().length>0;
+  document.title = chatNew&&diaryNew ? "● Új üzenet és naplóbejegyzés – Életünk napjai"
+    : chatNew ? "● Új üzenet – Életünk napjai"
+    : diaryNew ? "● Új naplóbejegyzés – Életünk napjai" : "Életünk napjai";
+}
+function renderDiaryUnread(){
+  const list=diaryUnreadList();
+  const banner=$("diaryBanner"), badge=$("diaryBadge");
+  if(!list.length){
+    banner.classList.add("hidden"); banner.innerHTML="";
+    badge.classList.add("hidden"); badge.textContent="";
+    updateDocTitle(); return;
+  }
+  const e=list[0];
+  const when=e.writtenLabel||(e.writtenClock?String(e.writtenClock).slice(0,5):"");
+  banner.innerHTML=`<span>📖 <strong>Új bejegyzés Réka naplójában: ${esc(e.title||"")}</strong> · ${esc(huDate(e.date))}${when?" · "+esc(when):""}<br>${list.length} új naplóbejegyzés vár — olvasd el, amit Réka csak a naplójának mond el.</span><span class="go">Olvasás ›</span>`;
+  banner.classList.remove("hidden");
+  banner.classList.toggle("pulse",diaryPulse);
+  badge.textContent=list.length>99?"99+":String(list.length);
+  badge.classList.remove("hidden");
+  updateDocTitle();
+}
+function markDiaryReadUpTo(entry){
+  if(!entry) return;
+  const ds=diaryEntries();
+  const idx=ds.findIndex(e=>diarySig(e)===diarySig(entry));
+  const cur=ds.findIndex(e=>diarySig(e)===lastReadDiary);
+  if(idx>cur || (cur<0 && lastReadDiary!==diarySig(entry))){
+    lastReadDiary=diarySig(entry); saveDiaryRead(); diaryPulse=false;
+  }
+  renderDiaryUnread();
+}
+function openDiaryUnread(){
+  const list=diaryUnreadList(); if(!list.length) return;
+  diaryPulse=false;
+  const ds=diaryEntries();
+  diaryIdx=Math.max(0,ds.findIndex(e=>diarySig(e)===diarySig(list[0])));
+  switchTab("diary");
+  renderDiary();
+  window.scrollTo({top:0,behavior:"smooth"});
 }
 function renderUnread(){
   const info=unreadInfo();
@@ -312,7 +373,7 @@ function renderUnread(){
   if(!info.msgs.length){
     banner.classList.add("hidden"); banner.innerHTML="";
     badge.classList.add("hidden"); badge.textContent="";
-    document.title="Életünk napjai";
+    updateDocTitle();
     return;
   }
   const ep=info.eps[0], first=info.first;
@@ -324,7 +385,7 @@ function renderUnread(){
   banner.classList.toggle("pulse",unreadPulse);
   badge.textContent=info.msgs.length>99?"99+":String(info.msgs.length);
   badge.classList.remove("hidden");
-  document.title="● Új üzenet – Életünk napjai";
+  updateDocTitle();
 }
 function switchTab(tab){
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
@@ -345,6 +406,7 @@ function jumpToUnread(){
   },60);
 }
 $("unreadBanner").onclick=jumpToUnread;
+$("diaryBanner").onclick=openDiaryUnread;
 function chatAtBottom(){
   if($("tab-chat").classList.contains("hidden")) return false;
   if(document.visibilityState!=="visible") return false;
@@ -472,13 +534,17 @@ function renderPeople(){
   $("people").innerHTML=html;
 }
 function renderDiary(){
-  const ds=[...(D.diary||[])].sort((a,b)=>a.date<b.date?-1:1);
+  const ds=diaryEntries();
   if(!ds.length){ $("diaryPage").innerHTML="<p style='text-align:center;color:var(--muted)'>Réka naplója ma este nyílik meg először.</p>"; $("dCount").textContent=""; return; }
   diaryIdx=Math.max(0,Math.min(ds.length-1,diaryIdx));
   const e=ds[diaryIdx];
-  $("diaryPage").innerHTML=`<div class="diarypage"><div class="dd">${esc(huDate(e.date))}</div><div class="dt">${esc(e.title||"")}</div>${esc(e.text||"")}</div>`;
+  const isNew=diaryUnreadList().some(x=>diarySig(x)===diarySig(e));
+  const kindLabel=e.writtenLabel||(e.kind==="evening"?"este, lefekvés előtt":e.kind==="moment"?"azonnal leírta, ahogy történt":"");
+  const clock=e.writtenClock?String(e.writtenClock).slice(0,5):"";
+  $("diaryPage").innerHTML=`<div class="diarypage"><div class="dd">${esc(huDate(e.date))}${isNew?'<span class="newmark">Új bejegyzés</span>':""}</div><div class="dt">${esc(e.title||"")}</div>${kindLabel||clock?`<div class="dw">${esc(kindLabel)}${kindLabel&&clock?" · ":""}${esc(clock)}</div>`:""}${esc(e.text||"")}</div>`;
   $("dCount").textContent=(diaryIdx+1)+" / "+ds.length+". lap";
   $("dPrev").disabled=diaryIdx===0; $("dNext").disabled=diaryIdx===ds.length-1;
+  if(!$("tab-diary").classList.contains("hidden")) markDiaryReadUpTo(e);
 }
 $("dPrev").onclick=()=>{ diaryIdx--; pageSound(); renderDiary(); };
 $("dNext").onclick=()=>{ diaryIdx++; pageSound(); renderDiary(); };
@@ -598,7 +664,7 @@ async function castVote(choice){
   }catch(e){}
   pollBusy=false; renderPoll();
 }
-function renderAll(){ renderUnread(); renderPoll(); renderNext(); renderNotices(); renderPeople(); renderDiary(); renderCal(); renderSums(); }
+function renderAll(){ renderUnread(); renderPoll(); renderNext(); renderNotices(); renderPeople(); renderDiary(); renderDiaryUnread(); renderCal(); renderSums(); }
 
 async function load(){
   try{
@@ -606,6 +672,7 @@ async function load(){
     if(!r.ok) throw new Error(r.status);
     const fresh=await r.json();
     const prevSeen=new Set(seenMsg);
+    const prevDiarySigs=new Set(D?diaryEntries().map(diarySig):[]);
     D=fresh;
     const msgs=allMessages();
     if(firstLoad){
@@ -613,10 +680,11 @@ async function load(){
       initReadState();
       renderChatStatic(); renderAll(); firstLoad=false;
       setTimeout(checkMarkRead,700);
-      diaryIdx=Math.max(0,(D.diary||[]).length-1); renderDiary();
+      { const list=diaryUnreadList(), ds=diaryEntries(); diaryIdx=list.length?Math.max(0,ds.findIndex(e=>diarySig(e)===diarySig(list[0]))):Math.max(0,ds.length-1); renderDiary(); renderDiaryUnread(); }
     }else{
       const news=msgs.filter(m=>!prevSeen.has(m.id));
       news.forEach(m=>seenMsg.add(m.id));
+      const newDiary=diaryUnreadList().filter(e=>!prevDiarySigs.has(diarySig(e)));
       const wasAtBottom=chatAtBottom();
       renderAll();
       if(!$("histCal").classList.contains("hidden")) renderHistCal();
@@ -632,6 +700,10 @@ async function load(){
           else renderChatView();
         }
         setTimeout(()=>{ unreadPulse=false; renderUnread(); },4200);
+      }
+      if(newDiary.length){
+        diaryPulse=true; renderDiaryUnread(); beep();
+        setTimeout(()=>{ diaryPulse=false; renderDiaryUnread(); },4200);
       }
     }
   }catch(e){
