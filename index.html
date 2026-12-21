@@ -244,6 +244,7 @@ let diaryIdx = 0, calCursor = null, revealQueue = [], revealing = false, queuedI
 let chatView = {mode:"today", date:null, epId:null}, histCursor = null, renderedEps = new Set();
 let lastReadId = null, unreadPulse = false;
 let lastReadDiary = null, diaryPulse = false;
+let audioUnlocked = false, warnedEpIds = new Set(), pendingWarnEpIds = new Set(), warningUntil = 0;
 try{ const v=localStorage.getItem("eletunknapjai-last-read-diary"); if(v!==null && v!=="") lastReadDiary=v; }catch(e){}
 try{ const v=localStorage.getItem("eletunknapjai-last-read-msg"); if(v!==null && v!=="") lastReadId=Number(v)||0; }catch(e){}
 const $ = id => document.getElementById(id);
@@ -268,6 +269,50 @@ function beep(){
     o.connect(g).connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+.4);
   }catch(e){}
 }
+// Figyelmeztető hang: a Robi által választott 3-as „lágy harang”
+// (C5–G5–C6, lágy felharmonikusokkal és lecsengéssel). Csak egy új
+// beszélgetés/batch elején szól egyszer, utána a rendes csippanások jönnek.
+function warningBell(){
+  if(!beepOn || !audioUnlocked) return false;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    if(audioCtx.state!=="running") return false;
+    const t0=audioCtx.currentTime+.02;
+    const notes=[[0,523.25,.9,.6],[.12,783.99,.9,.45],[.28,1046.5,1,.35]];
+    for(const [delay,freq,len,amp] of notes){
+      const start=t0+delay, peak=amp*.11;
+      const g=audioCtx.createGain();
+      g.gain.setValueAtTime(.0001,start);
+      g.gain.exponentialRampToValueAtTime(peak,start+.025);
+      g.gain.exponentialRampToValueAtTime(.0001,start+len);
+      g.connect(audioCtx.destination);
+      [[1,1],[2,.35],[3,.12]].forEach(([mult,rel])=>{
+        const o=audioCtx.createOscillator();
+        o.type="sine"; o.frequency.value=freq*mult;
+        const og=audioCtx.createGain(); og.gain.value=rel;
+        o.connect(og).connect(g); o.start(start); o.stop(start+len+.05);
+      });
+    }
+    warningUntil=Date.now()+950;
+    return true;
+  }catch(e){ return false; }
+}
+function maybeWarningBell(epIds){
+  const fresh=[...new Set(epIds)].filter(id=>id!=null && !warnedEpIds.has(id));
+  if(!fresh.length) return false;
+  if(!beepOn){ fresh.forEach(id=>warnedEpIds.add(id)); return false; }
+  if(warningBell()){
+    fresh.forEach(id=>{ warnedEpIds.add(id); pendingWarnEpIds.delete(id); });
+    return true;
+  }
+  fresh.forEach(id=>pendingWarnEpIds.add(id));
+  return false;
+}
+function flushPendingWarning(){
+  if(!pendingWarnEpIds.size) return false;
+  return maybeWarningBell([...pendingWarnEpIds]);
+}
 function pageSound(){
   try{
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
@@ -282,8 +327,19 @@ function pageSound(){
 }
 const themeSel=$("themeSel"); themeSel.value=document.documentElement.dataset.theme||"auto";
 themeSel.onchange=()=>{ document.documentElement.dataset.theme=themeSel.value; try{localStorage.setItem("eletunknapjai-theme",themeSel.value)}catch(e){} };
-document.addEventListener("pointerdown",()=>{ if(beepOn){ try{ audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)(); if(audioCtx.state==="suspended") audioCtx.resume(); }catch(e){} } },{once:true});
-$("beepBtn").onclick=()=>{ beepOn=!beepOn; $("beepBtn").textContent = beepOn?"🔔 Csippanás: be":"🔕 Csippanás: ki"; if(beepOn) beep(); };
+function unlockAudio(){
+  audioUnlocked=true;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended"){
+      const p=audioCtx.resume();
+      if(p&&p.then) p.then(()=>{ if(flushPendingWarning()) setTimeout(maybeResumePlayback,1000); }).catch(()=>{});
+    }else if(flushPendingWarning()) setTimeout(maybeResumePlayback,1000);
+  }catch(e){}
+}
+document.addEventListener("pointerdown",unlockAudio,{once:true});
+document.addEventListener("keydown",unlockAudio,{once:true});
+$("beepBtn").onclick=()=>{ beepOn=!beepOn; $("beepBtn").textContent = beepOn?"🔔 Csippanás: be":"🔕 Csippanás: ki"; if(beepOn && !flushPendingWarning()) beep(); };
 
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
@@ -650,6 +706,9 @@ async function playQueue(){
   if(revealing || !revealQueue.length) return;
   if(!canPlay()){ renderUnread(); return; }
   revealing=true; renderUnread(); renderNext();
+  const warnWait=warningUntil-Date.now();
+  if(warnWait>0) await sleep(warnWait);
+  if(!canPlay()){ revealing=false; renderNext(); renderUnread(); return; }
   while(revealQueue.length){
     if(!canPlay()) break;
     const m=revealQueue[0];
@@ -997,17 +1056,23 @@ async function load(){
       renderAll();
       if(chatView.mode==="today") renderTodayBanner();
       if(!$("histCal").classList.contains("hidden")) renderHistCal();
+      let warnedNow=false;
       if(news.length){
         unreadPulse=true;
+        // Lágy harang egyszer, az új mai beszélgetés/batch elején — akkor is,
+        // ha az olvasó máshol jár és csak a sáv jelzi az érkezést. Ugyanannak
+        // a beszélgetésnek a további üzenetei már nem harangoznak újra.
+        const todayNews=news.filter(m=>m.date===todayIso());
+        warnedNow=maybeWarningBell(todayNews.map(m=>m.epId));
         const queued=queueNew(news);
         // Csippanás: lejátszáskor üzenetenként szól; ha a sor várakozik
-        // (olvasó máshol jár), egyszer jelez az érkezéskor.
-        if(!queued || !canPlay()) beep();
+        // (olvasó máshol jár), a harang után nem csippanunk külön az érkezésre.
+        if(!warnedNow && (!queued || !canPlay())) beep();
         renderUnread();
         setTimeout(()=>{ unreadPulse=false; renderUnread(); },4200);
       }
       if(newDiary.length){
-        diaryPulse=true; renderDiaryUnread(); beep();
+        diaryPulse=true; renderDiaryUnread(); if(!warnedNow) beep();
         setTimeout(()=>{ diaryPulse=false; renderDiaryUnread(); },4200);
       }
     }
