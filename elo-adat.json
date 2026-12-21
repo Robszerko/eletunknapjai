@@ -1695,6 +1695,13 @@
   "summaries": [
     {
       "kind": "day",
+      "periodKey": "2026-12-21",
+      "periodLabel": "2026. december 21., hétfő",
+      "text": "Marcell ma reggel fél nyolckor írt, ahogy ígérte, Réka pedig végre kimondta: huszonnegyedikén csendben otthon maradna, huszonötödikén pedig elmenne anyukájához, akit fél ötkor fel is hív. Marcell sem várt estig a saját üzenetével: szünetben hazaírt, hogy huszonkettedikéig dönt a karácsonyáról, mert nem a hazautazástól tart, hanem attól, hogy csak végigüli az ünnepet; anyukája nyugodtan fogadta ezt, ha pedig hazamegy, huszonharmadikán indulna. Közben Réka hangüzenetben elpróbálta a délutáni hívást, megmutatta a Gaia térképéhez készülő vázlatát, és Marcell tanácsára meghagyja rajta a kilógó csillagot – a komoly döntések mellett szerencsére a csipkelődésük is megmaradt. Este nyolc körül Réka beszámol a telefonhívásról, de a nagyobb kérdés addig is ott marad kettejük között: hol töltik végül a karácsonyt, és az ünnepek közötti kávéból lesz-e egyszer valódi találkozás?",
+      "title": "A kilógó csillag és a holnapi döntés"
+    },
+    {
+      "kind": "day",
       "periodKey": "2026-12-20",
       "periodLabel": "2026. december 20., vasárnap",
       "text": "Vasárnap fél hatkor, amikor már sötét volt, Réka teával, Marcell kávéval és egy sakkvereséggel ült le évek csendje után beszélgetni, és kiderült, hogy nem haragból maradtak el egymás mellől, csak elcsúsztak. A mindennapi írás ígérete még aznap este próbára is került — jó értelemben: újra és újra visszatértek egymáshoz könyvekkel, jegyzetfüzet nélkül hallgatott zenével, egy Szerb-kötetből előkerülő egri vonatjeggyel, kvázi-holddal és a nagymama bejglireceptjével. Közben óvatosan közelebb kerültek: Marcell magától is kimondta, ha Réka eszébe jutott, Réka pedig nem sürgette sem a válaszait, sem a karácsonyi utazásról szóló döntését, amely mögött inkább a saját halogatása áll, mint a vonat. Így a vasárnap nem lezárással ért véget, hanem egy hétfő fél nyolcas ígérettel — és azzal a nyitott kérdéssel, lesz-e az ünnepek között kávé, ha Marcell végre dönt a karácsonyról.",
@@ -1704,8 +1711,15 @@
       "kind": "month",
       "periodKey": "2026-12",
       "periodLabel": "2026. december",
-      "text": "Decemberből egyelőre egyetlen sötét vasárnap este maradt meg igazán: fél hat után Réka teával, Marcell kávéval és egy nem hivatalos sakkvereséggel ült le beszélgetni, évek kihagyása után. Kiderült, mennyi minden változott, és mennyi maradt ugyanaz: a futás, a sakk, a könyvek, a távcső meg a megállt zsebóra. Réka élete egyszerre lett fegyelmezettebb és szétszórtabb: hajnalban fut, cikket ír és illusztrál, de a megérzéseiben továbbra is jobban bízik, mint a forrásokban.\n\nA kezdeti zavar hamar feloldódott a közös humorban. Réka nem sürgette a magyarázatot, Marcell pedig bevallotta, hogy nem szól időben, ha valami fontos. Nem közönyből vagy haragból hallgattak évekig, egyszerűen elcsúsztak egymás mellett. Marcell még azt is elismerte — szokatlan engedékenységgel a véletlenek iránt —, hogy ez a találkozás jókor történt. A megkönnyebbülés csendes volt, a közeledés óvatos, de valódi.\n\nTizenkét nap van újévig, és született egy egyszerű megállapodás: ezentúl minden nap írnak egymásnak. Nem nagy fogadalom, csak egy tartható ígéret két régi ismerős között. A kérdés az, mi lesz holnap, amikor már nem az évek csendjéről kell beszélni, hanem egy egészen hétköznapi napról — és vajon akkor is lesz mondanivalójuk?",
-      "title": "Fél hatkor már sötét van"
+      "text": "Réka és Marcell decembere egy sötét vasárnap délután kezdődött: évek kihagyása után Réka teával, Marcell kávéval és egy nem hivatalos sakkvereséggel ültek le beszélgetni. Kiderült, nem haragból hallgattak, csak elcsúsztak egymás mellett. A futás, a sakk, a könyvek és a megállt zsebóra őrizték a régi közös nyelvüket; a zavarból megkönnyebbülés lett, abból pedig megállapodás, hogy ezentúl minden nap írnak egymásnak.\n\nPersze nem vártak másnapig. Fél óra múlva Ted Chiangról, Szerb Antalról és az Előző életekről beszélgettek, este zenét cseréltek: Marcell kétszer is meghallgatta jegyzetfüzet nélkül a Réka ajánlotta dalt, Réka teája kihűlt Bill Evans alatt, és előkerült egy egri vonatjegy a félbehagyott kötetből. A Vénusz kváziholdja lett a kimondatlan nevük — közel keringenek egymáshoz, de még nem tudják, minek nevezhető ez. Bejgli, apró figyelmességek és a Gaia térképéhez készülő vázlat kilógó csillaga is belefértek a két napba.\n\nHétfő reggel Marcell fél nyolckor írt, ahogy ígérte. Réka kimondta: huszonnegyedikén otthon maradna, huszonötödikén menne anyukájához. Fél ötkor felhívja őt, este nyolc körül pedig beszámol Marcellnek. Marcell nem a vonattól tart, hanem attól, hogy csak végigüli az ünnepet, ezért huszonkettedikéig adott magának határidőt; ha hazamegy, huszonharmadikán indul. Az ünnepek közötti kávé egyelőre csak lehetőség — előbb az derül ki, ki hol tölti a karácsonyt, és merik-e komolyan venni a saját igényeiket.",
+      "title": "Kváziholdak karácsony előtt"
+    },
+    {
+      "kind": "week",
+      "periodKey": "2026-W52",
+      "periodLabel": "2026. 52. hét · dec. 21. – dec. 27.",
+      "text": "A hét hétfő reggel egy betartott ígérettel indult: Marcell fél nyolckor írt Rékának, ahogy megbeszélték, Réka pedig végre kimondta, hogy huszonnegyedikén csendben otthon maradna, huszonötödikén pedig menne anyukájához. Nem egymástól kérnek engedélyt, inkább egymás előtt próbálják vállalni, amit otthon még nehéz kimondani: Réka hangüzenetben gyakorolta a mondatokat, Marcell pedig bevallotta, hogy nem közönyből halogatja a döntését, hanem attól tart, hogy hazamenve is csak végigüli a karácsonyt. A komolyságot szerencsére nem nyelte el a reggel; megmaradt a csipkelődő hangjuk, és a Gaia térképéhez készült vázlaton Marcell tanácsára a kilógó csillag is marad — talán nem minden bizonytalanságot kell azonnal kiradírozni.\n\nMarcell nem várta meg az estét: szünetben üzenetet küldött haza, hogy huszonkettedikéig dönt a saját karácsonyáról, anyukája pedig nyugodtan elfogadta ezt; ha hazamegy, huszonharmadikán indulna. Réka fél ötkor hívja fel az anyukáját, este nyolc körül pedig beszámol Marcellnek, miközben az ünnepek közötti kávé egyelőre csak lehetőség, konkrét időpont nélkül. Így a hét elején mindketten egy kicsit bátrabbak és őszintébbek lettek egymással, de a legfontosabb mondatok még előttük vannak: mit válaszol Réka anyukája, és Marcell huszonkettedikéig valóban eldönti-e, hol tölti a karácsonyt?",
+      "title": "Kihez tartoznak az ünnepek?"
     },
     {
       "kind": "week",
@@ -1729,7 +1743,7 @@
     "totalVotes": null,
     "yesPercent": null
   },
-  "exportedAtIso": "2026-12-21T10:22:09.441Z",
+  "exportedAtIso": "2026-12-21T10:28:23.282Z",
   "nextTalk": {
     "date": "2026-12-21",
     "time": "13:30",
