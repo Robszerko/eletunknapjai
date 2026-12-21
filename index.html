@@ -104,6 +104,18 @@ html[data-theme="naplemente"]{--panel:rgba(255,246,238,.97);--ink:#3d2233;--mute
 html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6;--line:#35503c;--card:#1e3325;--bub:#243b2b;--bubr:#33301f;--tabbg:rgba(16,28,20,.85);--tabink:#e2f0dd;--subink:#b3cdb0;--footink:#93ad90;--bodybg:radial-gradient(1000px 520px at 80% -10%,#2e5a3c 0%,transparent 60%),linear-gradient(160deg,#14261a,#0e1d13 55%,#1a2a18);--diarybg:linear-gradient(180deg,#243b2a,#1f3324);--track:#35503c;color-scheme:dark}
 @media(prefers-color-scheme:dark){html[data-theme="auto"]{--panel:rgba(32,32,40,.97);--ink:#ece7f2;--muted:#a79db5;--line:#3d3d4a;--card:#282832;--bub:#2e2e3a;--bubr:#3a2f33;--tabbg:rgba(24,24,32,.85);--tabink:#e6e0f0;--subink:#b8aec9;--footink:#9a8fb0;--bodybg:linear-gradient(160deg,#1a1a21,#121216 55%,#1c1a20);--diarybg:linear-gradient(180deg,#2b2833,#26222e);--track:#3d3d4a;color-scheme:dark}}
 @media(prefers-color-scheme:light){html[data-theme="auto"]{--panel:rgba(255,252,246,.97);--ink:#2b2135;--muted:#7a6a86;--line:#e7dccb;--card:#fff;--bub:#fff;--bubr:#fdf3e7;--tabbg:rgba(255,252,246,.9);--tabink:#4a3555;--subink:#6b5578;--footink:#8a7598;--bodybg:linear-gradient(160deg,#f7ecdd,#f3e4ef 55%,#e9e2f5);--diarybg:linear-gradient(180deg,#fffdf4,#fdf6e3);--track:#efe4d2;color-scheme:light}}
+.pollq{font-size:20px;font-weight:700;text-align:center;margin:18px 8px 6px;line-height:1.35}
+.pollmeta{text-align:center;color:var(--muted);font-size:14px;margin-bottom:16px}
+.pollbtns{display:flex;gap:12px;justify-content:center;margin:14px 0}
+.pollbtns button{flex:1;max-width:220px;padding:14px 10px;font-size:18px;font-weight:700;border-radius:14px;border:2px solid rgba(201,162,39,.8);background:var(--card);color:var(--ink);cursor:pointer}
+.pollbtns button:hover{filter:brightness(1.06)}
+.pollbtns button:disabled{opacity:.55;cursor:default}
+.pollbar{margin:10px auto;max-width:520px}
+.pollbar .lab{display:flex;justify-content:space-between;font-size:15px;margin-bottom:4px}
+.pollbar .track{height:16px;border-radius:999px;background:var(--track);overflow:hidden}
+.pollbar .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#8a2438,#c9a227);transition:width .6s}
+.pollnone{text-align:center;color:var(--muted);padding:34px 10px;font-size:17px}
+.pollmine{text-align:center;color:var(--muted);font-size:14px;margin-top:10px}
 .logo{display:block;width:min(86%,560px);height:auto;margin:2px auto 4px;border-radius:18px;border:2px solid rgba(201,162,39,.75);box-shadow:0 8px 22px rgba(0,0,0,.25)}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
@@ -123,6 +135,7 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 <button data-tab="diary">Réka naplója</button>
 <button data-tab="cal">Naptár</button>
 <button data-tab="sum">Összefoglalók</button>
+<button data-tab="poll">Szavazás</button>
 </nav>
 
 <section class="panel" id="tab-chat">
@@ -154,6 +167,8 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 </section>
 
 <section class="panel hidden" id="tab-sum"><div class="subtabs" id="sumTabs"><button data-kind="day" class="on">Napi összefoglaló</button><button data-kind="week">Heti összefoglaló</button><button data-kind="month">Havi összefoglaló</button></div><div id="sums"></div></section>
+
+<section class="panel hidden" id="tab-poll"><div id="pollBox"></div></section>
 
 <footer>Ez az oldal az élő történetet olvassa: új üzenetek egyesével érkeznek.<br>Írni és beleszólni az eredeti oldalon lehet.</footer>
 </div>
@@ -204,8 +219,8 @@ $("beepBtn").onclick=()=>{ beepOn=!beepOn; $("beepBtn").textContent = beepOn?"�
 
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  ["chat","people","diary","cal","sum"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
-  try{const gcPaths={chat:"/tab/chat",people:"/tab/szereplok",diary:"/tab/naplo",cal:"/tab/naptar",sum:"/tab/osszefoglalok"};if(window.goatcounter&&window.goatcounter.count&&gcPaths[b.dataset.tab])window.goatcounter.count({path:gcPaths[b.dataset.tab],event:true});}catch(e){}
+  ["chat","people","diary","cal","sum","poll"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  try{const gcPaths={chat:"/tab/chat",people:"/tab/szereplok",diary:"/tab/naplo",cal:"/tab/naptar",sum:"/tab/osszefoglalok",poll:"/tab/szavazas"};if(window.goatcounter&&window.goatcounter.count&&gcPaths[b.dataset.tab])window.goatcounter.count({path:gcPaths[b.dataset.tab],event:true});}catch(e){}
   window.scrollTo({top:0,behavior:"smooth"});
 });
 
@@ -410,7 +425,69 @@ function renderNext(){
   const nt=D.nextTalk;
   $("nextTalk").textContent = nt&&nt.time ? `Legközelebb kb. ${nt.time}-kor beszélnek (±10 perc)` : "A következő beszélgetés ideje hamarosan kiderül";
 }
-function renderAll(){ renderNext(); renderNotices(); renderPeople(); renderDiary(); renderCal(); renderSums(); }
+
+const POLL_API="https://eletunknapjai-szavazas.androjid21-2c2.workers.dev";
+let pollState=null, pollBusy=false, pollLoadedFor=null;
+function pollDeviceId(){
+  try{
+    let id=localStorage.getItem("eletunknapjai-device");
+    if(!id){ id=(crypto.randomUUID?crypto.randomUUID():"d"+Date.now()+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)); localStorage.setItem("eletunknapjai-device",id); }
+    return id;
+  }catch(e){ return "d"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2); }
+}
+function pollBars(yes,no){
+  return `<div class="pollbar"><div class="lab"><span>Igen</span><strong>${yes}%</strong></div><div class="track"><div class="fill" style="width:${yes}%"></div></div></div>`
+       + `<div class="pollbar"><div class="lab"><span>Nem</span><strong>${no}%</strong></div><div class="track"><div class="fill" style="width:${no}%"></div></div></div>`;
+}
+function renderPoll(){
+  const box=$("pollBox"); if(!box||!D) return;
+  const poll=D.readerPoll;
+  if(!poll){ box.innerHTML=`<div class="pollnone">Jelenleg nincs szavazás</div>`; pollState=null; pollLoadedFor=null; return; }
+  const st=(pollState&&pollState.poll&&String(pollState.poll.id)===String(poll.id))?pollState:null;
+  const closed=poll.status!=="active"||(st&&st.poll.status==="closed");
+  let html=`<div class="pollq">${esc(poll.question||"")}</div>`;
+  html+=`<div class="pollmeta">${closed?"Lezárult":("Lezárul: "+esc(poll.closesLabel||""))}</div>`;
+  if(closed){
+    let yes=st?st.yesPercent:null, no=st?st.noPercent:null;
+    if((!st||!st.totalVotes)&&poll.yesPercent!=null){ yes=poll.yesPercent; no=poll.noPercent; }
+    html+= (yes==null?`<div class="pollnone">Az eredmény hamarosan látszik.</div>`:pollBars(yes,no));
+    if(poll.closedReasonLabel) html+=`<div class="pollmine">${esc(poll.closedReasonLabel)}</div>`;
+  }else if(st&&st.hasVoted){
+    html+=pollBars(st.yesPercent??0,st.noPercent??0);
+    html+=`<div class="pollmine">A te szavazatod: ${st.myChoice==="yes"?"Igen":"Nem"} · egy eszközről egyszer lehet szavazni</div>`;
+  }else{
+    html+=`<div class="pollbtns"><button id="pollYes" ${pollBusy?"disabled":""}>Igen</button><button id="pollNo" ${pollBusy?"disabled":""}>Nem</button></div>`;
+    html+=`<div class="pollmine">Az arányt szavazás után mutatjuk meg.</div>`;
+  }
+  box.innerHTML=html;
+  const y=$("pollYes"), n=$("pollNo");
+  if(y) y.onclick=()=>castVote("yes");
+  if(n) n.onclick=()=>castVote("no");
+  if(pollLoadedFor!==String(poll.id)){ pollLoadedFor=String(poll.id); fetchPoll(); }
+}
+async function fetchPoll(){
+  const poll=D&&D.readerPoll; if(!poll) return;
+  try{
+    const r=await fetch(POLL_API+"/poll?pollId="+encodeURIComponent(poll.id)+"&deviceId="+encodeURIComponent(pollDeviceId()));
+    if(r.ok){ pollState=await r.json(); renderPoll(); }
+  }catch(e){}
+}
+async function castVote(choice){
+  const poll=D&&D.readerPoll; if(!poll||pollBusy) return;
+  pollBusy=true; renderPoll();
+  try{
+    const r=await fetch(POLL_API+"/vote",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({pollId:poll.id,deviceId:pollDeviceId(),choice})});
+    const data=await r.json().catch(()=>null);
+    if(data&&(data.ok||data.error==="poll_closed")){
+      pollState={poll:{id:poll.id,status:data.error==="poll_closed"?"closed":"active"},
+        hasVoted:true,myChoice:data.myChoice||choice,
+        totalVotes:data.totalVotes,yesPercent:data.yesPercent,noPercent:data.noPercent};
+    }
+  }catch(e){}
+  pollBusy=false; renderPoll();
+}
+function renderAll(){ renderPoll(); renderNext(); renderNotices(); renderPeople(); renderDiary(); renderCal(); renderSums(); }
 
 async function load(){
   try{
