@@ -1127,7 +1127,7 @@
     {
       "date": "2026-12-21",
       "id": 7,
-      "live": true,
+      "live": false,
       "messages": [
         {
           "clock": "09:08:44",
@@ -1262,8 +1262,8 @@
       "summary": "Réka hangüzenetben elpróbálta, hogyan mondja el anyukájának a huszonnegyedikei otthonmaradást és a huszonötödikei látogatást. Marcell nem várta meg az estét: szünetben elküldte otthonra, hogy huszonkettedikéig dönt a karácsonyáról. Réka este nyolc körül, a hívás után ír neki; az ünnepek közötti kávé továbbra is csak lehetőség, konkrét időpont nélkül.",
       "title": "Nem engedélyt kérünk",
       "topic": "Réka délutáni telefonhívásának próbája, Marcell előrehozott üzenete otthonra és az ünnepek közötti kávé lehetősége",
-      "typingKind": "text",
-      "typingSpeaker": "reka"
+      "typingKind": null,
+      "typingSpeaker": null
     },
     {
       "date": "2026-12-21",
@@ -1729,7 +1729,7 @@
     "totalVotes": null,
     "yesPercent": null
   },
-  "exportedAtIso": "2026-12-21T10:21:27.218Z",
+  "exportedAtIso": "2026-12-21T10:22:09.441Z",
   "nextTalk": {
     "date": "2026-12-21",
     "time": "13:30",
