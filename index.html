@@ -117,6 +117,19 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 .pollnone{text-align:center;color:var(--muted);padding:34px 10px;font-size:17px}
 .pollmine{text-align:center;color:var(--muted);font-size:14px;margin-top:10px}
 .logo{display:block;width:min(86%,560px);height:auto;margin:2px auto 4px;border-radius:18px;border:2px solid rgba(201,162,39,.75);box-shadow:0 8px 22px rgba(0,0,0,.25)}
+.unreadbanner{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:13px 16px;border-radius:16px;border:2px solid rgba(201,162,39,.85);background:linear-gradient(92deg,rgba(138,36,56,.96),rgba(179,84,122,.96));color:#fff;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.35);font-size:15.5px;line-height:1.45;text-align:left;width:100%;font-family:inherit}
+.unreadbanner strong{font-size:16.5px}
+.unreadbanner .go{flex:0 0 auto;background:#fff;color:#8a2438;font-weight:700;border-radius:999px;padding:7px 14px;white-space:nowrap}
+.unreadbanner.pulse{animation:upulse 1.1s ease-in-out 3}
+@keyframes upulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025);box-shadow:0 0 0 6px rgba(232,161,58,.45),0 10px 28px rgba(0,0,0,.35)}}
+.tabbadge{display:inline-block;min-width:20px;margin-left:7px;padding:1px 6px;border-radius:999px;background:#e8a13a;color:#3d2233;font-size:12.5px;font-weight:800;vertical-align:2px}
+.newmark{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:#b3547a;color:#fff;font-size:12px;font-weight:800;vertical-align:2px}
+.cal .day{position:relative}
+.cal .day .newdot{position:absolute;top:4px;right:5px;width:9px;height:9px;border-radius:50%;background:#e8a13a;border:1.5px solid #fff}
+.unreaddivider{display:flex;align-items:center;gap:10px;margin:18px 0 6px;color:#b3547a;font-size:13.5px;font-weight:800}
+.unreaddivider::before,.unreaddivider::after{content:"";flex:1;border-top:2px dashed rgba(179,84,122,.55)}
+.msg.unread .bub{outline:2px solid rgba(232,161,58,.75);outline-offset:1px}
+.msg.firstunread .bub{animation:upulse 1.1s ease-in-out 2}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 </style>
 </head>
@@ -130,13 +143,14 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 <a class="supportbtn" href="https://revolut.me/rbertpgei" target="_blank" rel="noopener">☕ Támogasd Réka és Marci történetét</a>
 </header>
 <nav class="tabs" id="tabs">
-<button data-tab="chat" class="on">Chat</button>
+<button data-tab="chat" class="on">Chat<span class="tabbadge hidden" id="chatBadge"></span></button>
 <button data-tab="people">Szereplők</button>
 <button data-tab="diary">Réka naplója</button>
 <button data-tab="cal">Naptár</button>
 <button data-tab="sum">Összefoglalók</button>
 <button data-tab="poll">Szavazás</button>
 </nav>
+<button class="unreadbanner hidden" id="unreadBanner" type="button"></button>
 
 <section class="panel" id="tab-chat">
 <div class="bar"><span id="chatDate" style="color:var(--muted);font-size:14px"></span>
@@ -179,6 +193,8 @@ const FEED = new URLSearchParams(location.search).get("adat") || "elo-adat.json"
 let D = null, seenMsg = new Set(), firstLoad = true, beepOn = true, audioCtx = null;
 let diaryIdx = 0, calCursor = null, revealQueue = [], revealing = false;
 let chatView = {mode:"today", date:null, epId:null}, histCursor = null, renderedEps = new Set();
+let lastReadId = null, unreadPulse = false;
+try{ const v=localStorage.getItem("eletunknapjai-last-read-msg"); if(v!==null && v!=="") lastReadId=Number(v)||0; }catch(e){}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const COLORS = ["#c95d7b","#4a6fa5","#7a9a5b","#b07a3a","#7a5ba5"];
@@ -221,6 +237,8 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
   ["chat","people","diary","cal","sum","poll"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
   try{const gcPaths={chat:"/tab/chat",people:"/tab/szereplok",diary:"/tab/naplo",cal:"/tab/naptar",sum:"/tab/osszefoglalok",poll:"/tab/szavazas"};if(window.goatcounter&&window.goatcounter.count&&gcPaths[b.dataset.tab])window.goatcounter.count({path:gcPaths[b.dataset.tab],event:true});}catch(e){}
+  if(b.dataset.tab==="chat" && D){ renderChatView(); setTimeout(checkMarkRead,600); }
+  if(b.dataset.tab==="cal" && D) renderCal();
   window.scrollTo({top:0,behavior:"smooth"});
 });
 
@@ -244,7 +262,7 @@ function msgHtml(m){
   if(m.kind==="image" && m.imageUrl && /^(data:|https?:)/.test(m.imageUrl)) body=`<img class="photo" src="${esc(m.imageUrl)}" alt="küldött kép">${m.text?`<div style="margin-top:6px">${esc(m.text)}</div>`:""}`;
   else if(m.kind==="voice") body=`<button class="voicebtn" data-voice="${esc(m.text||"")}" data-speaker="${esc(m.speaker)}">▶ Hangüzenet</button><div style="margin-top:6px;color:var(--muted);font-size:14px">${esc(m.text||"")}</div>`;
   else body=esc(m.text||"");
-  return `<div class="msg ${right?"right":""}"><div class="ava" style="background:${colorOf(m.speaker)}">${ava}</div>
+  return `<div class="msg ${right?"right":""} ${isUnreadMsg(m)?"unread":""}" data-msg-id="${m.id}"><div class="ava" style="background:${colorOf(m.speaker)}">${ava}</div>
   <div><div class="who">${esc(nameOf(m.speaker))}</div><div class="bub">${body}<div class="clock">${esc(m.clock||"")}</div></div></div></div>`;
 }
 function bindVoice(root){ root.querySelectorAll("[data-voice]").forEach(b=>b.onclick=()=>speak(b.dataset.voice,b.dataset.speaker)); }
@@ -258,8 +276,99 @@ function todayIso(){ return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Bu
 function epsOn(date){ return [...(D.episodes||[])].filter(e=>e.date===date).sort((a,b)=>String(a.plannedTime||"").localeCompare(String(b.plannedTime||""))||a.id-b.id); }
 function timeLabel(ep){ return String(ep.plannedTime||"").slice(0,5); }
 function epHtml(ep){
-  return `<div class="ephead"><div class="t">${esc(ep.title||"")}</div><div class="d">${esc(timeLabel(ep))}${ep.summary?" · "+esc(ep.summary):""}</div></div>`+(ep.messages||[]).map(msgHtml).join("");
+  let dividerDone=false;
+  const body=(ep.messages||[]).map(m=>{
+    let pre="";
+    if(!dividerDone && isUnreadMsg(m)){ dividerDone=true; pre=`<div class="unreaddivider">Innen új</div>`; }
+    return pre+msgHtml(m);
+  }).join("");
+  return `<div class="ephead"><div class="t">${esc(ep.title||"")}${epUnread(ep)?'<span class="newmark">Új</span>':""}</div><div class="d">${esc(timeLabel(ep))}${ep.summary?" · "+esc(ep.summary):""}</div></div>`+body;
 }
+function epLastId(ep){ return ep.lastMessageId ?? Math.max(0,...(ep.messages||[]).map(m=>m.id||0)); }
+function epFirstId(ep){ return ep.firstMessageId ?? ((ep.messages||[])[0]?.id ?? null); }
+function latestMsgId(){
+  let mx=0;
+  const lm=D&&D.latestMessage;
+  if(lm) mx=Math.max(mx, Number(lm.id??lm.messageId??0)||0);
+  for(const ep of (D?.episodes||[])) mx=Math.max(mx, epLastId(ep));
+  return mx;
+}
+function isUnreadMsg(m){ return lastReadId!==null && (m.id||0)>lastReadId; }
+function unreadInfo(){
+  if(!D || lastReadId===null) return {msgs:[],eps:[],dates:new Set(),first:null};
+  const msgs=allMessages().filter(m=>m.id>lastReadId);
+  const epIds=[...new Set(msgs.map(m=>m.epId))];
+  const eps=epIds.map(id=>(D.episodes||[]).find(e=>e.id===id)).filter(Boolean);
+  return {msgs,eps,dates:new Set(eps.map(e=>e.date)),first:msgs[0]||null};
+}
+function epUnread(ep){ return lastReadId!==null && epLastId(ep)>lastReadId && (ep.messages||[]).some(m=>m.id>lastReadId); }
+function saveRead(){ try{localStorage.setItem("eletunknapjai-last-read-msg",String(lastReadId??0));}catch(e){} }
+function initReadState(){
+  if(lastReadId===null){ lastReadId=latestMsgId(); saveRead(); }
+}
+function renderUnread(){
+  const info=unreadInfo();
+  const banner=$("unreadBanner"), badge=$("chatBadge");
+  if(!info.msgs.length){
+    banner.classList.add("hidden"); banner.innerHTML="";
+    badge.classList.add("hidden"); badge.textContent="";
+    document.title="Életünk napjai";
+    return;
+  }
+  const ep=info.eps[0], first=info.first;
+  const title=(ep&&ep.title)||"Új beszélgetés";
+  const when=ep?timeLabel(ep):String(first?.clock||"").slice(0,5);
+  const day=ep&&ep.date!==todayIso()?" · "+huDate(ep.date):"";
+  banner.innerHTML=`<span>🔔 <strong>Új beszélgetés: ${esc(title)}</strong>${when?" · "+esc(when):""}${esc(day)}<br>${info.msgs.length} új üzenet vár — folytasd onnan, ahol abbahagytad.</span><span class="go">Folytatás ›</span>`;
+  banner.classList.remove("hidden");
+  banner.classList.toggle("pulse",unreadPulse);
+  badge.textContent=info.msgs.length>99?"99+":String(info.msgs.length);
+  badge.classList.remove("hidden");
+  document.title="● Új üzenet – Életünk napjai";
+}
+function switchTab(tab){
+  document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));
+  ["chat","people","diary","cal","sum","poll"].forEach(t=>$ ("tab-"+t).classList.toggle("hidden",t!==tab));
+}
+function jumpToUnread(){
+  const info=unreadInfo(); if(!info.first) return;
+  unreadPulse=false;
+  const ep=info.eps[0];
+  switchTab("chat");
+  if(ep && ep.date===todayIso()) chatView={mode:"today",date:null,epId:null};
+  else if(ep) chatView={mode:"history",date:ep.date,epId:ep.id};
+  renderChatView(); renderUnread();
+  setTimeout(()=>{
+    const el=document.querySelector(`#chat [data-msg-id="${info.first.id}"]`);
+    if(el){ el.classList.add("firstunread"); el.scrollIntoView({behavior:"smooth",block:"center"}); }
+    setTimeout(checkMarkRead,900);
+  },60);
+}
+$("unreadBanner").onclick=jumpToUnread;
+function chatAtBottom(){
+  if($("tab-chat").classList.contains("hidden")) return false;
+  if(document.visibilityState!=="visible") return false;
+  const r=$("chat").getBoundingClientRect();
+  return r.bottom<=window.innerHeight+170;
+}
+function checkMarkRead(){
+  if(!D || lastReadId===null || !chatAtBottom()) return;
+  const ids=[...document.querySelectorAll("#chat [data-msg-id]")].map(el=>Number(el.dataset.msgId)||0);
+  if(!ids.length) return;
+  const mx=Math.max(...ids);
+  if(mx>lastReadId){
+    lastReadId=mx; saveRead(); unreadPulse=false;
+    document.querySelectorAll("#chat .msg.unread").forEach(el=>el.classList.remove("unread","firstunread"));
+    document.querySelectorAll("#chat .unreaddivider").forEach(el=>el.remove());
+    renderUnread();
+    if(!$("histCal").classList.contains("hidden")) renderHistCal();
+    renderCal();
+  }
+}
+let scrollTick=false;
+window.addEventListener("scroll",()=>{ if(scrollTick) return; scrollTick=true; setTimeout(()=>{scrollTick=false; checkMarkRead();},180); },{passive:true});
+window.addEventListener("resize",()=>setTimeout(checkMarkRead,200));
+document.addEventListener("visibilitychange",()=>setTimeout(checkMarkRead,300));
 function renderChatView(){
   const today=todayIso();
   $("chatDate").textContent=new Date().toLocaleDateString("hu-HU",{timeZone:"Europe/Budapest",year:"numeric",month:"long",day:"numeric",weekday:"long"});
@@ -268,7 +377,7 @@ function renderChatView(){
     const ep=eps.find(e=>e.id===chatView.epId)||eps[0];
     if(ep) chatView.epId=ep.id;
     $("chatBanner").innerHTML=`<div class="histbanner"><span>🗓 <strong>Előzmény chat</strong> · ${esc(huDate(chatView.date))}</span><button class="histbtn" id="backToday">Vissza a mai chathez</button></div>`
-      +`<div class="chips">${eps.map(e=>`<button data-chip="${e.id}" class="${ep&&e.id===ep.id?"on":""}">${esc(timeLabel(e))}</button>`).join("")}</div>`;
+      +`<div class="chips">${eps.map(e=>`<button data-chip="${e.id}" class="${ep&&e.id===ep.id?"on":""}">${esc(timeLabel(e))}${epUnread(e)?'<span class="newmark">Új</span>':""}</button>`).join("")}</div>`;
     $("backToday").onclick=()=>{ chatView={mode:"today",date:null,epId:null}; renderChatView(); };
     $("chatBanner").querySelectorAll("[data-chip]").forEach(b=>b.onclick=()=>{ chatView.epId=Number(b.dataset.chip); renderChatView(); });
     renderedEps=new Set(ep?[ep.id]:[]);
@@ -295,16 +404,17 @@ function renderHistCal(){
   const first=(new Date(y,mo-1,1).getDay()+6)%7, days=new Date(y,mo,0).getDate();
   let html=["H","K","Sze","Cs","P","Szo","V"].map(d=>`<div class="dow">${d}</div>`).join("");
   for(let i=0;i<first;i++) html+=`<div class="day"></div>`;
+  const unreadDates=unreadInfo().dates;
   for(let d=1;d<=days;d++){
     const iso=`${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-    html+=`<div class="day ${dates.has(iso)?"has":""} ${chatView.date===iso?"sel":""}" data-date="${iso}">${d}</div>`;
+    html+=`<div class="day ${dates.has(iso)?"has":""} ${chatView.date===iso?"sel":""}" data-date="${iso}">${d}${unreadDates.has(iso)?'<span class="newdot" title="Új üzenet"></span>':""}</div>`;
   }
   $("histGrid").innerHTML=html;
   $("histGrid").querySelectorAll(".day.has").forEach(el=>el.onclick=()=>{
     const eps=epsOn(el.dataset.date);
     $("histGrid").querySelectorAll(".day").forEach(x=>x.classList.toggle("sel",x===el));
     $("histDay").innerHTML=`<h3>${esc(huDate(el.dataset.date))}</h3>`+eps.map(ep=>
-      `<button class="eplink" data-hep="${ep.id}"><strong>${esc(timeLabel(ep))} · ${esc(ep.title||"")}</strong><br><span style="color:var(--muted)">${esc(ep.summary||"")}</span></button>`).join("");
+      `<button class="eplink" data-hep="${ep.id}"><strong>${esc(timeLabel(ep))} · ${esc(ep.title||"")}</strong>${epUnread(ep)?'<span class="newmark">Új</span>':""}<br><span style="color:var(--muted)">${esc(ep.summary||"")}</span></button>`).join("");
     $("histDay").querySelectorAll("[data-hep]").forEach(b=>b.onclick=()=>{
       chatView={mode:"history",date:el.dataset.date,epId:Number(b.dataset.hep)};
       $("histCal").classList.add("hidden");
@@ -381,16 +491,17 @@ function renderCal(){
   const first=(new Date(y,mo-1,1).getDay()+6)%7, days=new Date(y,mo,0).getDate();
   let html=["H","K","Sze","Cs","P","Szo","V"].map(d=>`<div class="dow">${d}</div>`).join("");
   for(let i=0;i<first;i++) html+=`<div class="day"></div>`;
+  const unreadDates=unreadInfo().dates;
   for(let d=1;d<=days;d++){
     const iso=`${y}-${String(mo).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
-    html+=`<div class="day ${dates.has(iso)?"has":""}" data-date="${iso}">${d}</div>`;
+    html+=`<div class="day ${dates.has(iso)?"has":""}" data-date="${iso}">${d}${unreadDates.has(iso)?'<span class="newdot" title="Új üzenet"></span>':""}</div>`;
   }
   $("calGrid").innerHTML=html;
   $("calGrid").querySelectorAll(".day.has").forEach(el=>el.onclick=()=>{
     $("calGrid").querySelectorAll(".day").forEach(x=>x.classList.toggle("sel",x===el));
     const eps=(D.episodes||[]).filter(e=>e.date===el.dataset.date);
     $("calDay").innerHTML=`<h3>${esc(huDate(el.dataset.date))}</h3>`+eps.map(ep=>
-      `<button class="eplink" data-ep="${ep.id}"><strong>${esc(ep.plannedTime||"")} · ${esc(ep.title||"")}</strong><br><span style="color:var(--muted)">${esc(ep.summary||"")}</span></button>`).join("");
+      `<button class="eplink" data-ep="${ep.id}"><strong>${esc(ep.plannedTime||"")} · ${esc(ep.title||"")}</strong>${epUnread(ep)?'<span class="newmark">Új</span>':""}<br><span style="color:var(--muted)">${esc(ep.summary||"")}</span></button>`).join("");
     $("calDay").querySelectorAll("[data-ep]").forEach(b=>b.onclick=()=>{
       const ep=(D.episodes||[]).find(e=>e.id==b.dataset.ep);
       $("calDay").innerHTML=`<div class="ephead"><div class="t">${esc(ep.title||"")}</div><div class="d">${esc(huDate(ep.date))} · ${esc(ep.plannedTime||"")}</div></div>`+(ep.messages||[]).map(msgHtml).join("");
@@ -487,7 +598,7 @@ async function castVote(choice){
   }catch(e){}
   pollBusy=false; renderPoll();
 }
-function renderAll(){ renderPoll(); renderNext(); renderNotices(); renderPeople(); renderDiary(); renderCal(); renderSums(); }
+function renderAll(){ renderUnread(); renderPoll(); renderNext(); renderNotices(); renderPeople(); renderDiary(); renderCal(); renderSums(); }
 
 async function load(){
   try{
@@ -499,18 +610,28 @@ async function load(){
     const msgs=allMessages();
     if(firstLoad){
       msgs.forEach(m=>seenMsg.add(m.id));
+      initReadState();
       renderChatStatic(); renderAll(); firstLoad=false;
+      setTimeout(checkMarkRead,700);
       diaryIdx=Math.max(0,(D.diary||[]).length-1); renderDiary();
     }else{
       const news=msgs.filter(m=>!prevSeen.has(m.id));
       news.forEach(m=>seenMsg.add(m.id));
+      const wasAtBottom=chatAtBottom();
       renderAll();
       if(!$("histCal").classList.contains("hidden")) renderHistCal();
       if(news.length){
-        if(chatView.mode==="today"){
-          if(news.some(m=>!renderedEps.has(m.epId))){ renderChatView(); beep(); }
-          else revealNew(news);
-        }else beep();
+        unreadPulse=true; renderUnread(); beep();
+        if(chatView.mode==="today" && !$("tab-chat").classList.contains("hidden")){
+          if(news.some(m=>!renderedEps.has(m.epId))){
+            const y=window.scrollY; renderChatView();
+            if(wasAtBottom){ window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"}); setTimeout(checkMarkRead,900); }
+            else window.scrollTo(0,y);
+          }
+          else if(wasAtBottom) revealNew(news).then(()=>setTimeout(checkMarkRead,400));
+          else renderChatView();
+        }
+        setTimeout(()=>{ unreadPulse=false; renderUnread(); },4200);
       }
     }
   }catch(e){
