@@ -302,7 +302,8 @@ function allMessages(){
   return out.sort((a,b)=>a.id-b.id);
 }
 function todayIso(){ return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()); }
-function epsOn(date){ return [...(D.episodes||[])].filter(e=>e.date===date).sort((a,b)=>String(a.plannedTime||"").localeCompare(String(b.plannedTime||""))||a.id-b.id); }
+function hasMsgs(e){ return (e.messages||[]).length>0; }
+function epsOn(date){ return [...(D.episodes||[])].filter(e=>e.date===date&&hasMsgs(e)).sort((a,b)=>String(a.plannedTime||"").localeCompare(String(b.plannedTime||""))||a.id-b.id); }
 function timeLabel(ep){ return String(ep.plannedTime||"").slice(0,5); }
 function epHeadHtml(ep){
   return `<div class="ephead" data-ep-head="${ep.id}"><div class="t">${esc(ep.title||"")}${epUnread(ep)?'<span class="newmark">Új</span>':""}</div><div class="d">${esc(timeLabel(ep))}${ep.summary?" · "+esc(ep.summary):""}</div></div>`;
@@ -540,7 +541,7 @@ function renderChatView(){
 }
 function renderChatStatic(){ renderChatView(); }
 function renderHistCal(){
-  const dates=new Set((D.episodes||[]).map(e=>e.date));
+  const dates=new Set((D.episodes||[]).filter(hasMsgs).map(e=>e.date));
   if(!histCursor){ const last=[...dates].sort().pop()||todayIso(); histCursor=last.slice(0,7); }
   const [y,mo]=histCursor.split("-").map(Number);
   $("histTitle").textContent=new Date(y,mo-1,1).toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
@@ -701,7 +702,7 @@ $("dPrev").onclick=()=>{ diaryIdx--; pageSound(); renderDiary(); };
 $("dNext").onclick=()=>{ diaryIdx++; pageSound(); renderDiary(); };
 
 function renderCal(){
-  const dates=new Set((D.episodes||[]).map(e=>e.date));
+  const dates=new Set((D.episodes||[]).filter(hasMsgs).map(e=>e.date));
   if(!calCursor){ const last=[...dates].sort().pop()||new Date().toISOString().slice(0,10); calCursor=last.slice(0,7); }
   const [y,mo]=calCursor.split("-").map(Number);
   $("calTitle").textContent=new Date(y,mo-1,1).toLocaleDateString("hu-HU",{year:"numeric",month:"long"});
@@ -716,7 +717,7 @@ function renderCal(){
   $("calGrid").innerHTML=html;
   $("calGrid").querySelectorAll(".day.has").forEach(el=>el.onclick=()=>{
     $("calGrid").querySelectorAll(".day").forEach(x=>x.classList.toggle("sel",x===el));
-    const eps=(D.episodes||[]).filter(e=>e.date===el.dataset.date);
+    const eps=epsOn(el.dataset.date);
     $("calDay").innerHTML=`<h3>${esc(huDate(el.dataset.date))}</h3>`+eps.map(ep=>
       `<button class="eplink" data-ep="${ep.id}"><strong>${esc(ep.plannedTime||"")} · ${esc(ep.title||"")}</strong>${epUnread(ep)?'<span class="newmark">Új</span>':""}<br><span style="color:var(--muted)">${esc(ep.summary||"")}</span></button>`).join("");
     $("calDay").querySelectorAll("[data-ep]").forEach(b=>b.onclick=()=>{
