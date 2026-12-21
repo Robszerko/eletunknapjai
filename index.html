@@ -153,6 +153,29 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 .callegend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e8a13a;border:1.5px solid #fff;vertical-align:0;margin-right:5px}
 .ephead{scroll-margin-top:90px}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* Kapcsolati csík a chat fölött: szem előtt, de nem szorítja háttérbe a chatet */
+.relstrip{position:sticky;top:62px;z-index:4;margin:10px 0 12px;padding:9px 11px 10px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.16)}
+.relstrip.conflict{border-color:rgba(179,84,122,.75);box-shadow:0 8px 26px rgba(138,36,56,.28)}
+.relhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.reltitle{font-size:13.5px;font-weight:800;letter-spacing:.01em}
+.relsummary{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reltoggle{font:inherit;flex:0 0 auto;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:4px 11px;font-size:12.5px}
+.relgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin-top:8px}
+.relmetric{min-width:0;padding:6px 7px;border-radius:11px;border:1px solid transparent;transition:background .4s,border-color .4s}
+.relmetric.changed{border-color:rgba(232,161,58,.9);background:rgba(232,161,58,.13);animation:relpulse 1.2s ease-in-out 2}
+@keyframes relpulse{0%,100%{transform:none}50%{transform:translateY(-1px);box-shadow:0 0 0 4px rgba(232,161,58,.22)}}
+.relmetric .rlab{display:flex;justify-content:space-between;align-items:baseline;gap:4px;color:var(--muted);font-size:12px;line-height:1.15}
+.relmetric .rval{color:var(--ink);font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.relmetric .rdelta{font-size:11.5px;font-weight:800;white-space:nowrap}
+.rdelta.up{color:#2e8b57}.rdelta.down{color:#c0392b}
+.relmetric .rtrack{height:6px;margin-top:5px;border-radius:99px;background:var(--track);overflow:hidden}
+.relmetric .rfill{height:100%;border-radius:99px;background:linear-gradient(90deg,#e8a13a,#b3547a);transition:width .7s ease}
+.relmetric.neg .rfill{background:linear-gradient(90deg,#7a5ba5,#c0392b)}
+.nexttalk.conflict{border-color:rgba(242,167,187,.85);background:rgba(74,20,32,.55);color:#ffe3ec}
+.nexttalk.imminent{border-color:rgba(255,217,160,.95);box-shadow:0 0 0 4px rgba(232,161,58,.18)}
+@media(max-width:560px){.relstrip{top:56px;padding:8px 8px 9px}.relgrid{gap:5px}.relmetric{padding:5px 4px}.relmetric .rlab{font-size:10.5px}.relmetric .rval{font-size:15px}.relsummary{display:none}}
+@media(prefers-reduced-motion:reduce){.relmetric.changed{animation:none}.relmetric .rfill{transition:none}}
 </style>
 </head>
 <body>
@@ -185,6 +208,7 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 <div class="callegend"><span><span class="sw has"></span>beszélgetés volt</span><span><span class="sw today"></span>ma</span><span><span class="dot"></span>új üzenet</span></div>
 <div id="histDay"></div>
 </div>
+<div id="relStrip" class="relstrip hidden" aria-live="polite"></div>
 <div id="stateNotices"></div>
 <div id="chatBanner"></div>
 <div id="chat"></div>
@@ -750,31 +774,108 @@ function renderNotices(){
     return `<div class="statenotice">🌱 ${when?`<strong>${esc(String(when).slice(0,16).replace("T"," "))}</strong> · `:""}${esc(t)}</div>`;
   }).join("");
 }
+function bpNow(){
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date());
+  const o={}; for(const x of parts) o[x.type]=x.value;
+  const hour=Number(o.hour)%24;
+  return {date:`${o.year}-${o.month}-${o.day}`,hour,minute:Number(o.minute),mins:hour*60+Number(o.minute)};
+}
+function minutesUntilNext(){
+  const nt=D&&D.nextTalk; if(!nt||!nt.date||!nt.time) return null;
+  const dayMs=86400000;
+  const a=Date.parse(bpNow().date+"T00:00:00Z"), b=Date.parse(String(nt.date)+"T00:00:00Z");
+  if(!isFinite(a)||!isFinite(b)) return null;
+  const t=String(nt.time); const target=Number(t.slice(0,2))*60+Number(t.slice(3,5));
+  return Math.round((b-a)/dayMs)*1440+target-bpNow().mins;
+}
+function inferredMode(){
+  const r=(D&&D.relationships&&D.relationships[0])||{};
+  const tension=Number(r.tension)||0, antipathy=Number(r.antipathy)||0;
+  const moods=(D&&D.characters||[]).map(c=>c.mood||"").join(" ");
+  const notices=(D&&D.stateNotices||[]).slice(-3).map(n=>typeof n==="string"?n:(n.text||n.message||n.title||"")).join(" ");
+  const text=`${r.label||""} ${r.note||""} ${moods} ${notices}`.toLowerCase();
+  const strong=/(komoly vita|nagy vita|veszeked|haragsz|dühös|sértett csend|nem beszélnek|bizalomveszt|megbántott|hideg csend)/.test(text);
+  const strainedText=/(feszült|sértett|távolod|hidegebb|bizalmatlan|neheztel|csend van közöttük)/.test(text);
+  if(strong||tension>=35||antipathy>=30||(tension>=25&&antipathy>=20)) return "conflict";
+  if(strainedText||tension>=15||antipathy>=15) return "strained";
+  return "normal";
+}
+function readerStatus(){
+  const raw=(D&&D.readerStatus)||{};
+  const mode=["normal","strained","conflict"].includes(raw.mode)?raw.mode:inferredMode();
+  const until=minutesUntilNext();
+  const imminent=mode==="normal"&&until!==null&&until<=30&&until>=-180;
+  return {mode,imminent,label:typeof raw.label==="string"?raw.label.trim():"",until};
+}
 function nextTalkText(){
+  const st=readerStatus();
+  if(st.mode==="conflict") return "Csend van közöttük. Bármikor jöhet egy váratlan üzenet — akár éjjel is.";
+  if(st.mode==="strained") return (st.label&&!/(nemsokára|hamarosan|még írnak|írnak újra|bármelyik pillanatban)/i.test(st.label))?st.label.replace(/\.$/,""):"Feszültség van közöttük. Nem tudni, mikor írnak újra — egy váratlan üzenet bármikor jöhet.";
+  if(st.imminent) return "Bármelyik pillanatban jöhet üzenet.";
+  if(st.label&&!/bármelyik pillanatban/i.test(st.label)) return st.label.replace(/\.$/,"");
   const nt=D&&D.nextTalk;
-  const now=new Date();
-  const bp=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Budapest",hour:"2-digit",hour12:false}).format(now);
-  const nowH=Number(bp)%24;
-  if(nowH>=23||nowH<6) return "Éjszaka van, alszanak — reggel írnak újra";
+  const now=bpNow();
+  if(now.hour>=23||now.hour<6) return "Éjszaka van, alszanak — reggel írnak újra";
   if(!nt||!nt.time) return "Hamarosan újra írnak egymásnak";
   const h=Number(String(nt.time).slice(0,2));
   const part=h<6?"reggel":h<9?"reggel":h<12?"délelőtt":h<14?"dél körül":h<18?"délután":h<22?"este":"késő este";
   const today=todayIso();
   if(nt.date&&nt.date>today){
-    const tomorrow=new Date(now.getTime()+86400000);
+    const tomorrow=new Date(Date.now()+86400000);
     const tomIso=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit"}).format(tomorrow);
     if(nt.date===tomIso) return `Holnap ${part} írnak újra`;
     return "A következő napokban írnak újra";
   }
   if(h<6) return "Éjszaka van, alszanak — reggel írnak újra";
-  const nowClock=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Budapest",hour:"2-digit",minute:"2-digit",hour12:false}).format(now);
-  const mins=t=>Number(String(t).slice(0,2))*60+Number(String(t).slice(3,5));
-  if(mins(nt.time)-mins(nowClock)<=10) return "Bármelyik pillanatban írhatnak egymásnak";
   return `Ma ${part} még írnak egymásnak`;
 }
 function renderNext(){
-  if(liveActive()){ $("nextTalk").textContent="💬 Éppen beszélgetnek…"; return; }
-  $("nextTalk").textContent = nextTalkText();
+  const el=$("nextTalk"); const st=readerStatus();
+  el.classList.toggle("conflict",st.mode==="conflict"&&!liveActive());
+  el.classList.toggle("imminent",st.imminent&&!liveActive());
+  if(liveActive()){ el.textContent="💬 Éppen beszélgetnek…"; return; }
+  el.textContent=nextTalkText()+(st.mode==="normal"&&!st.imminent?".":"");
+}
+let relStripOpen=true, prevRelValues=null;
+try{ relStripOpen=localStorage.getItem("eletunknapjai-relstrip")!=="closed"; }catch(e){}
+const REL_METRICS=[["trust","Bizalom",0],["closeness","Közelség",0],["attraction","Vonzalom",0],["tension","Feszültség",1],["antipathy","Ellenszenv",1]];
+function normalizedDeltas(r){
+  let d=D&&D.relationshipDeltas;
+  if(Array.isArray(d)) d=d.find(x=>x&&(x.aId===r.aId&&x.bId===r.bId))||d[0]||{};
+  if(!d||typeof d!=="object") d={};
+  const out={};
+  for(const [key] of REL_METRICS){
+    const v=d[key]??d[key+"Delta"]??d["delta"+key[0].toUpperCase()+key.slice(1)];
+    if(v!==undefined&&v!==null&&isFinite(Number(v))) out[key]=Math.round(Number(v));
+  }
+  return out;
+}
+function renderRelStrip(){
+  const box=$("relStrip"); if(!box||!D) return;
+  const r=(D.relationships||[])[0];
+  if(!r){ box.classList.add("hidden"); return; }
+  const values={}; for(const [key] of REL_METRICS) values[key]=Math.max(0,Math.min(100,Math.round(Number(r[key])||0)));
+  let deltas=normalizedDeltas(r);
+  if(!Object.keys(deltas).length&&prevRelValues){
+    deltas={}; for(const [key] of REL_METRICS){ const diff=values[key]-prevRelValues[key]; if(diff) deltas[key]=diff; }
+  }
+  prevRelValues={...values};
+  const st=readerStatus();
+  const open=relStripOpen||st.mode==="conflict";
+  const summary=REL_METRICS.map(([key,lab])=>`${lab} ${values[key]}`).join(" · ");
+  const title=st.mode==="conflict"?"Köztük most — vita alatt":st.mode==="strained"?"Köztük most — feszültebben":"Köztük most";
+  box.className="relstrip"+(st.mode==="conflict"?" conflict":"");
+  box.innerHTML=`<div class="relhead"><span class="reltitle">${title}</span><span class="relsummary">${esc(summary)}</span><button class="reltoggle" type="button" aria-expanded="${open?"true":"false"}">${open?"Összecsukom":"Mutatom"}</button></div>`
+    +(open?`<div class="relgrid">${REL_METRICS.map(([key,lab,neg])=>{
+      const d=deltas[key]||0;
+      const delta=d?`<span class="rdelta ${d>0?"up":"down"}" title="Változás az utolsó üzenet óta">${d>0?"▲ +":"▼ "}${d}</span>`:"";
+      return `<div class="relmetric${neg?" neg":""}${d?" changed":""}" aria-label="${lab}: ${values[key]}${d?`, változás ${d>0?"+":""}${d}`:""}"><div class="rlab"><span>${lab}</span><span><span class="rval">${values[key]}</span> ${delta}</span></div><div class="rtrack"><div class="rfill" style="width:${values[key]}%"></div></div></div>`;
+    }).join("")}</div>`:"");
+  box.querySelector(".reltoggle").onclick=()=>{
+    relStripOpen=!open;
+    try{ localStorage.setItem("eletunknapjai-relstrip",relStripOpen?"open":"closed"); }catch(e){}
+    renderRelStrip();
+  };
 }
 
 const POLL_API="https://eletunknapjai-szavazas.androjid21-2c2.workers.dev";
@@ -838,7 +939,7 @@ async function castVote(choice){
   }catch(e){}
   pollBusy=false; renderPoll();
 }
-function renderAll(){ renderUnread(); renderPoll(); renderNext(); renderNotices(); renderPeople(); renderDiary(); renderDiaryUnread(); renderCal(); renderSums(); }
+function renderAll(){ renderUnread(); renderPoll(); renderNext(); renderRelStrip(); renderNotices(); renderPeople(); renderDiary(); renderDiaryUnread(); renderCal(); renderSums(); }
 
 // Realtime élő adat a Cloudflare Workerből (ETag/304), tartalék az
 // elo-adat.json (30 perces GitHub-szinkron). Mindig a frissebb nyer
