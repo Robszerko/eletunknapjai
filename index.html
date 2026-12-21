@@ -80,7 +80,9 @@ footer{text-align:center;color:#cbb9dd;font-size:13.5px;margin-top:22px;line-hei
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .chips button{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-variant-numeric:tabular-nums}
 .chips button.on{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff;border-color:transparent}
-.chips button.latest:not(.on){box-shadow:inset 0 0 0 2px #e8a13a}
+.chips button.latest:not(.on){border-color:#e8a13a;box-shadow:inset 0 0 0 1px #e8a13a}
+.chips .latestmark{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:999px;border:1px solid #e8a13a;color:#b97a1e;font-size:11px;font-weight:700;vertical-align:2px}
+.chips button.on .latestmark{border-color:rgba(255,255,255,.75);color:#fff}
 .chips .livedot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22a06b;margin-right:6px;animation:bl 1.2s infinite}
 .emptychat{text-align:center;color:var(--muted);padding:34px 12px;line-height:1.7}
 .emptychat .big{font-size:20px;color:var(--ink);margin-bottom:6px}
@@ -477,7 +479,26 @@ function checkMarkRead(){
   }
 }
 let scrollTick=false;
-window.addEventListener("scroll",()=>{ if(scrollTick) return; scrollTick=true; setTimeout(()=>{scrollTick=false; checkMarkRead(); maybeResumePlayback();},180); },{passive:true});
+let activeTodayChip=null; // null = egész nap nézet, egyik csip sincs kiválasztva
+let chipSpyArmed=false; // csak felhasználói görgetés/koppintás után jelöl a scroll-spy
+function paintTodayChips(){
+  document.querySelectorAll("[data-today-chip]").forEach(x=>{
+    const on=Number(x.dataset.todayChip)===activeTodayChip;
+    x.classList.toggle("on",on);
+    x.setAttribute("aria-pressed",on?"true":"false");
+  });
+}
+function updateChipSpy(){
+  if(!chipSpyArmed || chatView.mode!=="today") return;
+  if($("tab-chat").classList.contains("hidden")) return;
+  const heads=[...document.querySelectorAll("#chat [data-ep-head]")];
+  if(!heads.length) return;
+  let cur=null;
+  for(const h of heads){ if(h.getBoundingClientRect().top<=150) cur=Number(h.dataset.epHead); }
+  // Az első beszélgetés fölé görgetve visszaáll a semleges „egész nap” állapot.
+  if(cur!==activeTodayChip){ activeTodayChip=cur; paintTodayChips(); }
+}
+window.addEventListener("scroll",()=>{ chipSpyArmed=true; updateChipSpy(); if(scrollTick) return; scrollTick=true; setTimeout(()=>{scrollTick=false; checkMarkRead(); maybeResumePlayback(); updateChipSpy();},180); },{passive:true});
 window.addEventListener("resize",()=>setTimeout(checkMarkRead,200));
 document.addEventListener("visibilitychange",()=>setTimeout(()=>{ checkMarkRead(); maybeResumePlayback(); renderUnread(); },300));
 function renderTodayBanner(){
@@ -485,9 +506,9 @@ function renderTodayBanner(){
   const eps=epsOn(today);
   const latest=eps[eps.length-1];
   $("chatBanner").innerHTML=`<div class="histbanner"><span>🗓 <strong>Mai chat</strong> · ${esc(huDate(today))}</span></div>`
-    +(eps.length?`<div class="chips">${eps.map(e=>{const liveChip=liveActive()&&latest&&e.id===latest.id;return `<button data-today-chip="${e.id}" class="${latest&&e.id===latest.id?"on latest":""}" aria-label="${esc(timeLabel(e))}: ${esc(e.title||"")} — beszélgetés megnyitása${epUnread(e)?" (olvasatlan)":""}${liveChip?" (éppen beszélgetnek)":""}" title="${esc(e.title||"")}">${liveChip?'<span class="livedot" aria-hidden="true"></span>':""}${esc(timeLabel(e))}${epUnread(e)?'<span class="newmark">Új</span>':""}</button>`;}).join("")}</div>`:"");
+    +(eps.length?`<div class="chips">${eps.map(e=>{const isLatest=latest&&e.id===latest.id;const liveChip=liveActive()&&isLatest;const on=e.id===activeTodayChip;return `<button data-today-chip="${e.id}" class="${on?"on":""}${isLatest?" latest":""}" aria-pressed="${on?"true":"false"}" aria-label="${esc(timeLabel(e))}: ${esc(e.title||"")} — beszélgetés megnyitása${isLatest?" (legutóbbi)":""}${epUnread(e)?" (olvasatlan)":""}${liveChip?" (éppen beszélgetnek)":""}" title="${esc(e.title||"")}">${liveChip?'<span class="livedot" aria-hidden="true"></span>':""}${esc(timeLabel(e))}${isLatest?'<span class="latestmark">legutóbbi</span>':""}${epUnread(e)?'<span class="newmark">Új</span>':""}</button>`;}).join("")}</div>`:"");
   $("chatBanner").querySelectorAll("[data-today-chip]").forEach(b=>b.onclick=()=>{
-    $("chatBanner").querySelectorAll("[data-today-chip]").forEach(x=>x.classList.toggle("on",x===b));
+    activeTodayChip=Number(b.dataset.todayChip); chipSpyArmed=true; paintTodayChips();
     const el=document.querySelector(`#chat [data-ep-head="${b.dataset.todayChip}"]`);
     if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
   });
@@ -500,8 +521,8 @@ function renderChatView(){
     const ep=eps.find(e=>e.id===chatView.epId)||eps[0];
     if(ep) chatView.epId=ep.id;
     $("chatBanner").innerHTML=`<div class="histbanner"><span>🗓 <strong>Előzmény chat</strong> · ${esc(huDate(chatView.date))}</span><button class="histbtn" id="backToday">Vissza a mai chathez</button></div>`
-      +`<div class="chips">${eps.map(e=>`<button data-chip="${e.id}" class="${ep&&e.id===ep.id?"on":""}">${esc(timeLabel(e))}${epUnread(e)?'<span class="newmark">Új</span>':""}</button>`).join("")}</div>`;
-    $("backToday").onclick=()=>{ chatView={mode:"today",date:null,epId:null}; renderChatView(); };
+      +`<div class="chips">${eps.map((e,i)=>{const isLatest=i===eps.length-1;const on=ep&&e.id===ep.id;return `<button data-chip="${e.id}" class="${on?"on":""}${isLatest?" latest":""}" aria-pressed="${on?"true":"false"}" aria-label="${esc(timeLabel(e))}: ${esc(e.title||"")} — beszélgetés megnyitása${isLatest?" (legutóbbi)":""}${epUnread(e)?" (olvasatlan)":""}">${esc(timeLabel(e))}${isLatest?'<span class="latestmark">legutóbbi</span>':""}${epUnread(e)?'<span class="newmark">Új</span>':""}</button>`;}).join("")}</div>`;
+    $("backToday").onclick=()=>{ chatView={mode:"today",date:null,epId:null}; activeTodayChip=null; chipSpyArmed=false; renderChatView(); };
     $("chatBanner").querySelectorAll("[data-chip]").forEach(b=>b.onclick=()=>{ chatView.epId=Number(b.dataset.chip); renderChatView(); });
     renderedEps=new Set(ep?[ep.id]:[]);
     $("chat").innerHTML=ep?epHtml(ep):"<p style='text-align:center;color:var(--muted)'>Ezen a napon nem beszéltek.</p>";
