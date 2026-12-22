@@ -739,7 +739,7 @@ window.addEventListener("scroll",()=>{ chipSpyArmed=true;
   if(!scrollRaf){ scrollRaf=true; requestAnimationFrame(()=>{ scrollRaf=false; updateChipSpy(); }); }
   if(scrollTick) return; scrollTick=true; setTimeout(()=>{scrollTick=false; checkMarkRead(); maybeResumePlayback(); updateChipSpy();},180); },{passive:true});
 window.addEventListener("resize",()=>setTimeout(checkMarkRead,200));
-document.addEventListener("visibilitychange",()=>setTimeout(()=>{ checkMarkRead(); maybeResumePlayback(); renderUnread(); },300));
+document.addEventListener("visibilitychange",()=>setTimeout(()=>{ checkMarkRead(); maybeResumePlayback(); renderUnread(); renderRelStrip(); },300));
 let lastTodayBannerSig="";
 function renderTodayBanner(){
   const today=todayIso();
@@ -794,6 +794,7 @@ function renderChatView(){
     const el=document.querySelector(`#chat [data-msg-id="${anchor.id}"]`);
     if(el){ const dy=el.getBoundingClientRect().top-anchor.top; if(Math.abs(dy)>1) window.scrollTo(0,window.scrollY+dy); }
   }
+  renderRelStrip(); // a sáv a ténylegesen látható üzenetek állapotát mutatja
   updateNewMsgPill();
 }
 function renderChatStatic(){ renderChatView(); }
@@ -851,6 +852,7 @@ function trimQueue(keep){
   const drop=revealQueue.splice(0,revealQueue.length-keep);
   drop.forEach(m=>queuedIds.delete(m.id));
   if(chatView.mode==="today") renderChatView();
+  renderRelStrip(); // a láthatóvá vált üzenetek deltái most lépnek életbe
 }
 function queueNew(msgs){
   const today=todayIso();
@@ -865,6 +867,7 @@ function queueNew(msgs){
   }
   live.sort((a,b)=>a.id-b.id).forEach(m=>{ revealQueue.push(m); queuedIds.add(m.id); });
   revealQueue.sort((a,b)=>a.id-b.id);
+  renderRelStrip(); // a sorban álló üzenetek deltái még nem ugranak előre
   renderNext(); renderUnread();
   playQueue();
   return true;
@@ -919,6 +922,7 @@ async function playQueue(){
     const div=document.createElement("div"); div.innerHTML=msgHtml(m);
     const el=div.firstElementChild; el.classList.add("livein");
     $("chat").appendChild(el); bindVoice($("chat")); beep();
+    renderRelStrip(); // az üzenet megjelent: a hozzá tartozó delta most lép életbe
     if(forcePlay||followLive){
       if(el.getBoundingClientRect().height>window.innerHeight*0.78){
         // Nagyon hosszú üzenet: az eleje gördüljön be olvashatóan, ne a vége.
@@ -931,6 +935,7 @@ async function playQueue(){
     await sleep((350+Math.random()*500)*speed);
   }
   revealing=false;
+  renderRelStrip();
   if(!revealQueue.length){ forcePlay=false; $("typing").innerHTML=""; typingSpeakerName=""; updateNewMsgPill(); }
   renderNext(); renderUnread();
   setTimeout(checkMarkRead,500);
@@ -948,8 +953,9 @@ function renderPeople(){
   }
   html+=`</div>`;
   for(const r of (D.relationships||[])){
+    const dv=relDisplayValues(r); // a sávval azonos, megjelent üzenethez tartozó érték
     html+=`<div class="rel"><strong>${esc(nameOf(r.aId))} és ${esc(nameOf(r.bId))}</strong> — ${esc(r.label||"")}
-    ${meter("Bizalom",r.trust)}${meter("Közelség",r.closeness)}${meter("Vonzalom",r.attraction)}${meter("Feszültség",r.tension)}${meter("Ellenszenv",r.antipathy)}
+    ${meter("Bizalom",dv.trust)}${meter("Közelség",dv.closeness)}${meter("Vonzalom",dv.attraction)}${meter("Feszültség",dv.tension)}${meter("Ellenszenv",dv.antipathy)}
     ${r.note?`<p style="color:var(--muted)">${esc(r.note)}</p>`:""}</div>`;
   }
   $("people").innerHTML=html;
@@ -1116,42 +1122,223 @@ function renderNext(){
   el.classList.toggle("imminent",st.imminent&&!liveActive());
   el.textContent=txt;
 }
-let relStripOpen=true, prevRelValues=null;
+let relStripOpen=true;
 try{ relStripOpen=localStorage.getItem("eletunknapjai-relstrip")!=="closed"; }catch(e){}
 const REL_METRICS=[["trust","Bizalom",0],["closeness","Közelség",0],["attraction","Vonzalom",0],["tension","Feszültség",1],["antipathy","Ellenszenv",1]];
-function normalizedDeltas(r){
-  let d=D&&D.relationshipDeltas;
-  if(Array.isArray(d)) d=d.find(x=>x&&(x.aId===r.aId&&x.bId===r.bId))||d[0]||{};
-  if(!d||typeof d!=="object") d={};
+// --- Kapcsolati értékek tűpontos megjelenítése ---
+// A pillanatkép relationships értékei a beszélgetés VÉGÉRE vonatkoznak.
+// A sáv viszont mindig az utoljára ténylegesen megjelent üzenet állapotát
+// mutatja: a még sorban álló (meg nem jelent) üzenetekhez tartozó
+// delta-rekordok nem ugranak előre, hanem pontosan a saját üzenetük
+// megjelenésekor alkalmazódnak, egyszer. A megjelenített delta mindig a
+// ténylegesen megjelenített érték változása (0–100 clamp után számolva).
+let relShown=null;                 // jelenleg megjelenített értékek
+let relShownDelta={};              // megjelenített változás (chip)
+let relShownDeltaKind="";          // "last" | "recent" | ""
+const relAppliedIds=new Set();     // már alkalmazott delta-rekordok
+const relKnownRecords=new Map();   // látott delta-rekordok (ha a lista csonkulna)
+const relSeenVisibleIds=new Set(); // valaha a chatben megjelent üzenetek
+let relLastStamp=null;             // legfrissebb feldolgozott pillanatkép jele
+function relClampVal(v){ return Math.max(0,Math.min(100,Math.round(Number(v)||0))); }
+function relFinalValues(r){ const o={}; for(const [k] of REL_METRICS) o[k]=relClampVal(r[k]); return o; }
+function relRecordKey(rec,i){
+  if(rec&&rec.id!=null&&rec.id!=="") return String(rec.id);
+  return [rec?.episodeId??"",rec?.messageId??rec?.afterMessageId??rec?.messageIndex??"",rec?.createdAtIso??i].join("-");
+}
+function relMetricObj(o){ return !!(o&&typeof o==="object"&&REL_METRICS.some(([k])=>o[k]!=null&&isFinite(Number(o[k])))); }
+function relRecordDelta(rec){
   const out={};
+  const src=(rec.deltas&&typeof rec.deltas==="object")?rec.deltas:null;
   for(const [key] of REL_METRICS){
-    const v=d[key]??d[key+"Delta"]??d["delta"+key[0].toUpperCase()+key.slice(1)];
-    if(v!==undefined&&v!==null&&isFinite(Number(v))) out[key]=Math.round(Number(v));
+    let v=src?(src[key]??src[key+"Delta"]??src["delta"+key[0].toUpperCase()+key.slice(1)]):undefined;
+    if(v==null) v=rec[key]??rec[key+"Delta"]??rec["delta"+key[0].toUpperCase()+key.slice(1)];
+    if((v==null||!isFinite(Number(v)))&&relMetricObj(rec.before)&&relMetricObj(rec.after)
+       &&rec.before[key]!=null&&rec.after[key]!=null)
+      v=Number(rec.after[key])-Number(rec.before[key]);
+    out[key]=(v!=null&&isFinite(Number(v)))?Math.round(Number(v)):0;
   }
   return out;
+}
+function relRecordAnchor(rec,epById){
+  const num=v=>(v!=null&&v!==""&&isFinite(Number(v)))?Number(v):null;
+  // Explicit üzenet-azonosító: a rekord e mögött az üzenet mögött lép életbe.
+  for(const f of ["afterMessageId","messageId","anchorMessageId"]){ const n=num(rec[f]); if(n!=null) return n; }
+  if(num(rec.after)!=null) return num(rec.after);
+  if(rec.after&&typeof rec.after==="object"&&!relMetricObj(rec.after)){
+    const n=num(rec.after.messageId??rec.after.id); if(n!=null) return n;
+  }
+  if(num(rec.before)!=null) return num(rec.before)-1;
+  if(rec.before&&typeof rec.before==="object"&&!relMetricObj(rec.before)){
+    const n=num(rec.before.messageId??rec.before.id); if(n!=null) return n-1;
+  }
+  // Epizódon belüli sorszám: a rekord-azonosító második száma
+  // (pl. "18-11-..." = 18. epizód 11. üzenete után), vagy explicit mező.
+  // messageNumber/messageOrdinal 1-alapú sorszám, messageIndex 0-alapú index.
+  const idm=String(rec.id??"").match(/^(\d+)-(\d+)(?:-|$)/);
+  const epId=num(rec.episodeId??(rec.after&&typeof rec.after==="object"?rec.after.episodeId:null)??(idm?idm[1]:null));
+  let ordinal=num(rec.afterMessageNumber??rec.messageNumber??rec.messageOrdinal??rec.afterMessageOrdinal);
+  if(ordinal==null){ const ix=num(rec.afterMessageIndex??rec.messageIndex); if(ix!=null) ordinal=ix+1; }
+  if(ordinal==null&&idm) ordinal=Number(idm[2]);
+  const ep=epId!=null?epById.get(epId):null;
+  if(ep){
+    const msgs=ep.messages||[];
+    if(ordinal!=null&&ordinal>=1){
+      if(msgs[ordinal-1]) return msgs[ordinal-1].id;
+      // A horgonyüzenet még nincs az adatban: az üzenet-azonosítók
+      // globálisan folytonosak, így a várható azonosító becsülhető,
+      // a rekord addig függőben marad, amíg az üzenet meg nem jelenik.
+      if(msgs.length) return msgs[msgs.length-1].id+(ordinal-msgs.length);
+      return null;
+    }
+    return msgs.length?msgs[msgs.length-1].id:null; // egész epizódra szóló rekord
+  }
+  return null; // régi, már nem szereplő epizód: a rekord régen életbe lépett
+}
+function relRecords(r){
+  const d=D&&D.relationshipDeltas;
+  if(Array.isArray(d)){
+    d.forEach((rec,i)=>{
+      if(!rec||typeof rec!=="object") return;
+      if(rec.aId&&rec.bId&&!(rec.aId===r.aId&&rec.bId===r.bId)) return;
+      relKnownRecords.set(relRecordKey(rec,i),rec);
+    });
+  }
+  // Nyilvántartás korlátja: a legrégebbi, már alkalmazott rekordok esnek ki.
+  if(relKnownRecords.size>400){
+    for(const k of relKnownRecords.keys()){
+      if(relKnownRecords.size<=400) break;
+      if(relAppliedIds.has(k)){ relKnownRecords.delete(k); relAppliedIds.delete(k); }
+    }
+  }
+  const epById=new Map((D.episodes||[]).map(e=>[e.id,e]));
+  const out=[...relKnownRecords.entries()].map(([key,rec])=>({
+    key,rec,delta:relRecordDelta(rec),anchor:relRecordAnchor(rec,epById),
+    created:String(rec.createdAtIso||"")
+  }));
+  out.sort((a,b)=>{
+    const aa=a.anchor==null?-Infinity:a.anchor, bb=b.anchor==null?-Infinity:b.anchor;
+    if(aa!==bb) return aa-bb;
+    return a.created<b.created?-1:a.created>b.created?1:0;
+  });
+  return out;
+}
+function syncRelValues(){
+  const r=((D&&D.relationships)||[])[0];
+  if(!r) return null;
+  // Régebbi pillanatkép sosem léphet vissza.
+  const stamp=[latestMsgId(),String((D&&D.exportedAtIso)||"")];
+  if(relLastStamp&&(stamp[0]<relLastStamp[0]||(stamp[0]===relLastStamp[0]&&stamp[1]<relLastStamp[1])))
+    return relShown;
+  relLastStamp=stamp;
+  // Ami a chatben már megjelent, az látható üzenetnek számít.
+  document.querySelectorAll("#chat [data-msg-id]").forEach(el=>{
+    const n=Number(el.dataset.msgId); if(n) relSeenVisibleIds.add(n);
+  });
+  const final=relFinalValues(r);
+  const records=relRecords(r);
+  const msgById=new Map(allMessages().map(m=>[m.id,m]));
+  const today=todayIso();
+  const isPending=rec=>{
+    if(relAppliedIds.has(rec.key)||rec.anchor==null) return false;
+    if(relSeenVisibleIds.has(rec.anchor)) return false;
+    if(queuedIds.has(rec.anchor)) return true;
+    const m=msgById.get(rec.anchor);
+    if(m) return m.date===today; // mai, még meg nem jelent üzenet: várunk rá
+    return rec.anchor>latestMsgId(); // jövőbeli üzenet: szintén várunk
+  };
+  const pending=records.filter(isPending);
+  const due=records.filter(rec=>!isPending(rec));
+  const applyDelta=(vals,delta)=>{ const o={}; for(const [k] of REL_METRICS) o[k]=relClampVal(vals[k]+(delta[k]||0)); return o; };
+  if(relShown==null){
+    // Első betöltés / újratöltés: végső érték, a még függő rekordok nélkül;
+    // a chip a legutóbbi (már életbe lépett) rekord tényleges változása.
+    let shown={...final};
+    for(let i=pending.length-1;i>=0;i--)
+      for(const [k] of REL_METRICS) shown[k]=relClampVal(shown[k]-pending[i].delta[k]);
+    relShown=shown;
+    due.forEach(rec=>relAppliedIds.add(rec.key));
+    const last=due[due.length-1];
+    if(last){
+      const before={};
+      for(const [k] of REL_METRICS)
+        before[k]=(relMetricObj(last.rec.before)&&last.rec.before[k]!=null)
+          ? relClampVal(last.rec.before[k])
+          : relClampVal(shown[k]-last.delta[k]);
+      relShownDelta={}; for(const [k] of REL_METRICS) relShownDelta[k]=shown[k]-before[k];
+      relShownDeltaKind=(last.anchor!=null&&last.anchor===latestMsgId())?"last":"recent";
+    }else{ relShownDelta={}; relShownDeltaKind=""; }
+    return relShown;
+  }
+  const startShown={...relShown};
+  let shown={...relShown};
+  let lastApplied=null;
+  for(const rec of due){
+    if(relAppliedIds.has(rec.key)) continue;
+    shown=applyDelta(shown,rec.delta);
+    relAppliedIds.add(rec.key);
+    lastApplied=rec;
+  }
+  // Egyeztetés: a függő rekordok életbe lépése után pontosan a végső
+  // értéket kell kapnunk. Ha eltérés van (rekord nélküli változás,
+  // korrekció), az nem kötődik sorban álló üzenethez, ezért most lép
+  // életbe — így a sáv sosem marad le és nem számol kétszer.
+  let projected={...shown};
+  for(const rec of pending) projected=applyDelta(projected,rec.delta);
+  let reconciled=false;
+  for(const [k] of REL_METRICS){
+    if(projected[k]!==final[k]){ shown[k]=relClampVal(shown[k]+(final[k]-projected[k])); reconciled=true; }
+  }
+  relShown=shown;
+  const moved=REL_METRICS.some(([k])=>shown[k]!==startShown[k]);
+  if(moved){
+    // A chip a ténylegesen megjelenített érték változása ebben a lépésben
+    // (egyesével érkező üzenetnél ez pontosan az adott rekord hatása,
+    // clamp után; kötegelt utolérésnél az összesített mozgás).
+    relShownDelta={}; for(const [k] of REL_METRICS) relShownDelta[k]=shown[k]-startShown[k];
+    relShownDeltaKind=(lastApplied&&lastApplied.anchor!=null&&lastApplied.anchor===latestMsgId()&&!pending.length)
+      ?"last":"recent";
+  }else if(lastApplied||reconciled){
+    // Rekord lépett életbe, de clamp miatt a megjelenített érték nem
+    // mozdult: a chip őszintén nem mutat változást.
+    relShownDelta={}; for(const [k] of REL_METRICS) relShownDelta[k]=0;
+    relShownDeltaKind="recent";
+  }
+  return relShown;
+}
+function relDisplayValues(r){
+  const first=((D&&D.relationships)||[])[0];
+  if(first&&r&&r.aId===first.aId&&r.bId===first.bId){
+    const shown=syncRelValues();
+    if(shown) return shown;
+  }
+  return relFinalValues(r);
+}
+function normalizedDeltas(r){
+  // A legutóbbi, már életbe lépett delta-rekord tényleges változása
+  // (a rekord deltas mezőjéből, clamp után, a megjelenített értékhez mérve).
+  syncRelValues();
+  return {...relShownDelta};
 }
 function renderRelStrip(){
   const box=$("relStrip"); if(!box||!D) return;
   const r=(D.relationships||[])[0];
   if(!r){ box.classList.add("hidden"); return; }
-  const values={}; for(const [key] of REL_METRICS) values[key]=Math.max(0,Math.min(100,Math.round(Number(r[key])||0)));
-  let deltas=normalizedDeltas(r);
-  if(!Object.keys(deltas).length&&prevRelValues){
-    deltas={}; for(const [key] of REL_METRICS){ const diff=values[key]-prevRelValues[key]; if(diff) deltas[key]=diff; }
-  }
-  prevRelValues={...values};
+  const values=syncRelValues()||relFinalValues(r);
+  const deltas=relShownDelta;
   const st=readerStatus();
   const open=relStripOpen||st.mode==="conflict";
   const title=st.mode==="conflict"?"Köztük most — vita alatt":st.mode==="strained"?"Köztük most — feszültebben":"Köztük most";
-  const sig=title+"|"+open+"|"+REL_METRICS.map(([key])=>values[key]+":"+(deltas[key]||0)).join(",");
+  const deltaTitle=relShownDeltaKind==="last"?"Változás az utolsó üzenet óta":"Legutóbbi változás";
+  const sig=title+"|"+open+"|"+relShownDeltaKind+"|"+REL_METRICS.map(([key])=>values[key]+":"+(deltas[key]||0)).join(",");
   if(sig===box.dataset.sig) return; // változatlan sáv nem épül újra, nem tolja a szöveget
   box.dataset.sig=sig;
+  box.dataset.deltaLabel=deltaTitle;
   box.className="relstrip"+(st.mode==="conflict"?" conflict":"");
   box.innerHTML=`<div class="relhead"><span class="reltitle">${title}</span><button class="reltoggle" type="button" aria-expanded="${open?"true":"false"}">${open?"Összecsukom":"Mutatom"}</button></div>`
     +(open?`<div class="relgrid">${REL_METRICS.map(([key,lab,neg])=>{
       const d=deltas[key]||0;
-      const delta=d?`<span class="rdelta ${d>0?"up":"down"}" title="Változás az utolsó üzenet óta">${d>0?"▲ +":"▼ "}${d}</span>`:`<span class="rdelta none" aria-hidden="true">▲ +0</span>`;
-      return `<div class="relmetric${neg?" neg":""}${d?" changed":""}" aria-label="${lab}: ${values[key]}${d?`, változás ${d>0?"+":""}${d}`:""}"><div class="rlab"><span>${lab}</span><span><span class="rval">${values[key]}</span> ${delta}</span></div><div class="rtrack"><div class="rfill" style="width:${values[key]}%"></div></div></div>`;
+      const delta=d?`<span class="rdelta ${d>0?"up":"down"}" title="${deltaTitle}">${d>0?"▲ +":"▼ "}${d}</span>`:`<span class="rdelta none" aria-hidden="true">▲ +0</span>`;
+      return `<div class="relmetric${neg?" neg":""}${d?" changed":""}" aria-label="${lab}: ${values[key]}${d?`, ${deltaTitle.toLowerCase()}: ${d>0?"+":""}${d}`:""}"><div class="rlab"><span>${lab}</span><span><span class="rval">${values[key]}</span> ${delta}</span></div><div class="rtrack"><div class="rfill" style="width:${values[key]}%"></div></div></div>`;
     }).join("")}</div>`:"");
   box.querySelector(".reltoggle").onclick=()=>{
     relStripOpen=!open;
@@ -1159,7 +1346,6 @@ function renderRelStrip(){
     renderRelStrip();
   };
 }
-
 const POLL_API="https://eletunknapjai-szavazas.androjid21-2c2.workers.dev";
 let pollState=null, pollBusy=false, pollLoadedFor=null;
 function pollDeviceId(){
