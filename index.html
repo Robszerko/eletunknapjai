@@ -16,7 +16,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 header{text-align:center;padding:14px 6px 6px}
 h1{margin:0;font-size:clamp(38px,9vw,64px);letter-spacing:.02em;background:linear-gradient(92deg,#ffd9a0,#f2a7bb 45%,#c9a7eb);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 24px rgba(242,167,187,.25)}
 .sub{color:#d9cbe8;font-style:italic;margin:6px 0 2px;font-size:15px}
-.nexttalk{display:inline-block;margin-top:10px;padding:7px 16px;border:1px solid rgba(255,217,160,.45);border-radius:999px;color:#ffe3b3;background:rgba(0,0,0,.25);font-size:14.5px}
+.nexttalk{display:inline-flex;align-items:center;justify-content:center;min-height:38px;margin-top:10px;padding:7px 16px;border:1px solid rgba(255,217,160,.45);border-radius:999px;color:#ffe3b3;background:rgba(0,0,0,.25);font-size:14.5px}
 nav.tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:16px 0 12px;position:sticky;top:8px;z-index:5}
 nav.tabs button{font:inherit;font-size:15px;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(30,20,50,.72);color:#efe6f7;cursor:pointer;backdrop-filter:blur(6px)}
 nav.tabs button.on{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff;border-color:transparent}
@@ -36,14 +36,18 @@ nav.tabs button.on{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff;
 .who{font-size:12.5px;color:var(--muted);margin:0 4px 3px}
 .msg.right .who{text-align:right}
 .clock{font-size:11.5px;color:#a593b3;margin-top:4px;text-align:right;font-variant-numeric:tabular-nums}
-.bub img.photo{width:100%;height:auto;aspect-ratio:auto 16/9;max-width:100%;border-radius:12px;display:block;background:var(--track)}
+.bub img.photo{width:min(420px,68vw);height:auto;aspect-ratio:16/9;object-fit:contain;max-width:100%;border-radius:12px;display:block;background:var(--track)}
 .voicebtn{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff8ee;border-radius:999px;padding:6px 14px;font-size:14px}
-.typing{display:flex;gap:9px;align-items:center;margin:12px 0;color:var(--muted);font-style:italic;font-size:14.5px}
+/* Az „éppen ír” jelzőnek állandó helye van: megjelenése/eltűnése nem változtat magasságot, nem ugrál az oldal. */
+#typing{height:62px;position:relative}
+#typing.hist{display:none}
+.typing{display:flex;gap:9px;align-items:center;height:62px;margin:0;color:var(--muted);font-style:italic;font-size:14.5px;transition:opacity .25s ease}
+.typing.ghost{opacity:.18}
 .typing .tbub{background:var(--bub);border:1px solid var(--line);border-radius:18px;border-bottom-left-radius:5px;padding:9px 14px;display:flex;gap:8px;align-items:center}
 .typing.right{flex-direction:row-reverse}
 .typing.right .tbub{border-bottom-left-radius:18px;border-bottom-right-radius:5px;background:var(--bubr)}
 .msg.livein{animation:msgin .4s ease-out}
-@keyframes msgin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes msgin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.msg.livein{animation:none}.dots span{animation:none}}
 .dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:#b3547a;margin-right:3px;animation:bl 1.2s infinite}
 .dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
@@ -207,6 +211,13 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 .nexttalk.imminent{border-color:rgba(255,217,160,.95);box-shadow:0 0 0 4px rgba(232,161,58,.18)}
 @media(max-width:560px){.relstrip{top:56px;margin:8px 0 10px;padding:6px 8px 7px;border-radius:14px}.relhead{gap:8px}.reltitle{font-size:12.5px}.reltoggle{padding:1px 9px;font-size:12px}.relgrid{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:5px}.relmetric{grid-column:span 2;padding:3px 6px 4px;border-radius:9px}.relmetric:nth-child(n+4){grid-column:span 3}.relmetric .rlab{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:0;font-size:11px;line-height:1.08;white-space:nowrap}.relmetric .rval{font-size:15px;line-height:1.02}.relmetric .rdelta{font-size:10.5px}.relmetric .rtrack{height:5px;margin-top:2px}}
 @media(prefers-reduced-motion:reduce){.relmetric.changed{animation:none}.relmetric .rfill{transition:none}}
+html{overflow-anchor:auto}
+.relmetric .rdelta{display:inline-block;min-width:42px;text-align:right}
+.relmetric .rdelta.none{visibility:hidden}
+.unreaddivider.read{opacity:.35}
+#newMsgPill{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);z-index:30;font:inherit;font-size:14.5px;font-weight:700;color:#fff;background:linear-gradient(92deg,#8a2438,#b3547a);border:1px solid rgba(255,217,160,.65);border-radius:999px;padding:10px 18px;box-shadow:0 10px 28px rgba(0,0,0,.38);cursor:pointer;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,transform .25s ease,visibility .25s;max-width:92vw;white-space:nowrap}
+#newMsgPill.show{opacity:1;visibility:visible;transform:translate(-50%,0);pointer-events:auto}
+@media(prefers-reduced-motion:reduce){#newMsgPill{transition:none}.typing{transition:none}}
 </style>
 </head>
 <body>
@@ -245,7 +256,8 @@ html[data-theme="erdo"]{--panel:rgba(22,36,28,.97);--ink:#e9f2e6;--muted:#a3bda6
 <div id="stateNotices"></div>
 <div id="chatBanner"></div>
 <div id="chat"></div>
-<div id="typing"></div>
+<div id="typing" aria-live="polite"></div>
+<button id="newMsgPill" type="button" aria-live="polite"></button>
 </section>
 
 <section class="panel hidden" id="tab-people"><div id="people"></div></section>
@@ -276,6 +288,8 @@ let D = null, seenMsg = new Set(), firstLoad = true, beepOn = true, audioCtx = n
 let diaryIdx = 0, calCursor = null, revealQueue = [], revealing = false, queuedIds = new Set(), forcePlay = false;
 let chatView = {mode:"today", date:null, epId:null}, histCursor = null, renderedEps = new Set();
 let lastReadId = null, unreadPulse = false;
+let followLive=false, unseenBelow=0, typingSpeakerName=""; // követi-e az olvasó az élő végét; lent érkezett, még nem látott üzenetek
+let followAnim=null, followTarget=null;
 let lastReadDiary = null, diaryPulse = false;
 let audioUnlocked = false, warnedEpIds = new Set(), pendingWarnEpIds = new Set(), warningUntil = 0;
 try{ const v=localStorage.getItem("eletunknapjai-last-read-diary"); if(v!==null && v!=="") lastReadDiary=v; }catch(e){}
@@ -504,7 +518,7 @@ function saveDiaryRead(){ try{localStorage.setItem("eletunknapjai-last-read-diar
 function liveActive(){ return revealing || revealQueue.length>0; }
 function watchingLive(){
   return chatView.mode==="today" && !$("tab-chat").classList.contains("hidden")
-    && document.visibilityState==="visible" && (forcePlay || chatAtBottom());
+    && document.visibilityState==="visible" && (forcePlay || followLive || chatAtBottom());
 }
 function updateDocTitle(){
   const chatNew=unreadInfo().msgs.length>0, diaryNew=diaryUnreadList().length>0;
@@ -550,9 +564,23 @@ function openDiaryUnread(){
   renderDiary();
   window.scrollTo({top:0,behavior:"smooth"});
 }
+let lastUnreadSig="";
 function renderUnread(){
   const info=unreadInfo();
   const banner=$("unreadBanner"), badge=$("chatBadge");
+  updateNewMsgPill(info);
+  // A mai chatben olvasva a felső sáv megjelenése/eltűnése eltolná a szöveget:
+  // ott a lebegő „Új üzenet ↓” gomb jelez, a felső sáv csak más fülön/előzményben jön.
+  if(chatView.mode==="today" && !$("tab-chat").classList.contains("hidden")){
+    const sig="inchat|"+info.msgs.length+"|"+(liveActive()?1:0)+"|"+(followLive?1:0);
+    if(sig!==lastUnreadSig){ lastUnreadSig=sig;
+      banner.classList.add("hidden"); banner.innerHTML="";
+      if(info.msgs.length && !followLive){ badge.textContent=info.msgs.length>99?"99+":String(info.msgs.length); badge.classList.remove("hidden"); }
+      else { badge.classList.add("hidden"); badge.textContent=""; }
+    }
+    updateDocTitle(); return;
+  }
+  lastUnreadSig="";
   if(liveActive() && watchingLive()){
     banner.classList.add("hidden"); banner.innerHTML="";
     badge.classList.add("hidden"); badge.textContent="";
@@ -589,8 +617,8 @@ function jumpToUnread(){
     chatView={mode:"today",date:null,epId:null};
     trimQueue(8);
     renderChatView(); renderUnread();
-    forcePlay=true;
-    setTimeout(()=>{ window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"}); playQueue(); },80);
+    forcePlay=true; followLive=true; unseenBelow=0; updateNewMsgPill();
+    setTimeout(()=>{ scrollChatToEnd(true); playQueue(); },80);
     return;
   }
   const ep=info.eps[0];
@@ -605,12 +633,54 @@ function jumpToUnread(){
   },60);
 }
 $("unreadBanner").onclick=jumpToUnread;
+$("newMsgPill").onclick=()=>{
+  if(revealQueue.length || unseenBelow>0 || typingSpeakerName){ followLive=true; unseenBelow=0; updateNewMsgPill(); scrollChatToEnd(true); playQueue(); }
+  else jumpToUnread();
+};
 $("diaryBanner").onclick=openDiaryUnread;
 function chatAtBottom(){
   if($("tab-chat").classList.contains("hidden")) return false;
   if(document.visibilityState!=="visible") return false;
-  const r=$("chat").getBoundingClientRect();
-  return r.bottom<=window.innerHeight+170;
+  const r=$("typing").getBoundingClientRect();
+  return r.bottom<=window.innerHeight+190;
+}
+function chatEndY(){
+  const r=$("typing").getBoundingClientRect();
+  return Math.max(0, window.scrollY + r.bottom - window.innerHeight + 26);
+}
+// Egyetlen, újracélozható sima görgetés az élő végére: üzenetenként nem indul
+// új animáció, így a szöveg nem rándul, csak finoman csúszik.
+function scrollChatToEnd(smooth){
+  const target=chatEndY();
+  if(!smooth || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)){
+    followTarget=null; if(followAnim) cancelAnimationFrame(followAnim); followAnim=null;
+    window.scrollTo(0,target); return;
+  }
+  followTarget=target;
+  if(followAnim) return; // futó animáció új célt kap, nem indul második
+  const step=()=>{
+    if(followTarget===null){ followAnim=null; return; }
+    const cur=window.scrollY, diff=followTarget-cur;
+    if(Math.abs(diff)<1.5){ window.scrollTo(0,followTarget); followTarget=null; followAnim=null; return; }
+    window.scrollTo(0, cur + diff*0.14);
+    followAnim=requestAnimationFrame(step);
+  };
+  followAnim=requestAnimationFrame(step);
+}
+function cancelFollowScroll(){
+  followTarget=null;
+  if(followAnim){ cancelAnimationFrame(followAnim); followAnim=null; }
+}
+function updateNewMsgPill(info){
+  const pill=$("newMsgPill"); if(!pill) return;
+  const inChat=chatView.mode==="today" && !$("tab-chat").classList.contains("hidden");
+  const queued=revealQueue.length;
+  const show=inChat && !followLive && !chatAtBottom() && (unseenBelow>0 || queued>0 || typingSpeakerName);
+  if(!show){ pill.classList.remove("show"); return; }
+  const n=unseenBelow+queued;
+  pill.textContent= n>0 ? (n===1?"Új üzenet ↓":n+" új üzenet ↓")
+    : (typingSpeakerName?typingSpeakerName+" éppen ír… ↓":"Új üzenet ↓");
+  pill.classList.add("show");
 }
 function checkMarkRead(){
   if(!D || lastReadId===null || !chatAtBottom()) return;
@@ -618,9 +688,9 @@ function checkMarkRead(){
   if(!ids.length) return;
   const mx=Math.max(...ids);
   if(mx>lastReadId){
-    lastReadId=mx; saveRead(); unreadPulse=false;
+    lastReadId=mx; saveRead(); unreadPulse=false; unseenBelow=0; updateNewMsgPill();
     document.querySelectorAll("#chat .msg.unread").forEach(el=>el.classList.remove("unread","firstunread"));
-    document.querySelectorAll("#chat .unreaddivider").forEach(el=>el.remove());
+    document.querySelectorAll("#chat .unreaddivider").forEach(el=>el.classList.add("read")); // magasság marad, nem ugrik a szöveg
     renderUnread();
     if(chatView.mode==="today") renderTodayBanner();
     if(!$("histCal").classList.contains("hidden")) renderHistCal();
@@ -648,15 +718,36 @@ function updateChipSpy(){
   if(cur!==activeTodayChip){ activeTodayChip=cur; paintTodayChips(); }
 }
 let scrollRaf=false;
+// Az olvasó saját görgetése mindig nyer: felfelé görgetve kikapcsol a követés,
+// az oldal onnantól nem mozdul magától, csak a „Új üzenet ↓” gomb jelez.
+window.addEventListener("wheel",e=>{ if(e.deltaY<-2 && followLive){ followLive=false; cancelFollowScroll(); updateNewMsgPill(); } },{passive:true});
+let touchStartY=null;
+window.addEventListener("touchstart",e=>{ touchStartY=e.touches&&e.touches[0]?e.touches[0].clientY:null; },{passive:true});
+window.addEventListener("touchmove",e=>{
+  const y=e.touches&&e.touches[0]?e.touches[0].clientY:null;
+  if(y!==null && touchStartY!==null && y-touchStartY>14 && followLive){ followLive=false; cancelFollowScroll(); updateNewMsgPill(); }
+},{passive:true});
+window.addEventListener("keydown",e=>{
+  if(["PageUp","ArrowUp","Home"].includes(e.key) && followLive){ followLive=false; cancelFollowScroll(); updateNewMsgPill(); }
+});
 window.addEventListener("scroll",()=>{ chipSpyArmed=true;
+  if(!followTarget){ // nem a saját sima görgetésünk: az olvasó pozíciója dönt
+    if(chatAtBottom()){ if(!followLive){ followLive=true; unseenBelow=0; } }
+    else if(window.scrollY>40 && chatView.mode==="today" && !$("tab-chat").classList.contains("hidden")) followLive=false;
+    updateNewMsgPill();
+  }
   if(!scrollRaf){ scrollRaf=true; requestAnimationFrame(()=>{ scrollRaf=false; updateChipSpy(); }); }
   if(scrollTick) return; scrollTick=true; setTimeout(()=>{scrollTick=false; checkMarkRead(); maybeResumePlayback(); updateChipSpy();},180); },{passive:true});
 window.addEventListener("resize",()=>setTimeout(checkMarkRead,200));
 document.addEventListener("visibilitychange",()=>setTimeout(()=>{ checkMarkRead(); maybeResumePlayback(); renderUnread(); },300));
+let lastTodayBannerSig="";
 function renderTodayBanner(){
   const today=todayIso();
   const eps=epsOn(today);
   const latest=eps[eps.length-1];
+  const sig=today+"|"+eps.map(e=>e.id+":"+(epUnread(e)?1:0)).join(",")+"|"+(liveActive()&&latest?latest.id:0)+"|"+activeTodayChip;
+  if(sig===lastTodayBannerSig && $("chatBanner").innerHTML) return;
+  lastTodayBannerSig=sig;
   $("chatBanner").innerHTML=`<div class="histbanner"><span>🗓 <strong>Mai chat</strong> · ${esc(huDate(today))}</span></div>`
     +(eps.length?`<div class="chips">${eps.map(e=>{const isLatest=latest&&e.id===latest.id;const liveChip=liveActive()&&isLatest;const on=e.id===activeTodayChip;return `<button data-today-chip="${e.id}" class="${on?"on":""}${isLatest?" latest":""}" aria-pressed="${on?"true":"false"}" aria-label="${esc(timeLabel(e))}: ${esc(e.title||"")} — beszélgetés megnyitása${isLatest?" (legutóbbi)":""}${epUnread(e)?" (olvasatlan)":""}${liveChip?" (éppen beszélgetnek)":""}" title="${esc(e.title||"")}">${liveChip?'<span class="livedot" aria-hidden="true"></span>':""}${esc(timeLabel(e))}${isLatest?'<span class="latestmark">legutóbbi</span>':""}${epUnread(e)?'<span class="newmark">Új</span>':""}</button>`;}).join("")}</div>`:"");
   $("chatBanner").querySelectorAll("[data-today-chip]").forEach(b=>b.onclick=()=>{
@@ -667,6 +758,14 @@ function renderTodayBanner(){
 }
 function renderChatView(){
   const today=todayIso();
+  // Újraépítéskor az olvasott hely maradjon: horgony az első látható üzenet.
+  let anchor=null;
+  if(!$("tab-chat").classList.contains("hidden") && window.scrollY>60 && !followLive){
+    for(const el of document.querySelectorAll("#chat [data-msg-id]")){
+      const r=el.getBoundingClientRect();
+      if(r.bottom>150){ anchor={id:el.dataset.msgId, top:r.top}; break; }
+    }
+  }
   $("chatDate").textContent=new Date().toLocaleDateString("hu-HU",{timeZone:"Europe/Budapest",year:"numeric",month:"long",day:"numeric",weekday:"long"});
   if(chatView.mode==="history"){
     const eps=epsOn(chatView.date);
@@ -689,6 +788,13 @@ function renderChatView(){
     }
   }
   bindVoice($("chat"));
+  $("typing").classList.toggle("hist", chatView.mode!=="today");
+  lastTodayBannerSig=chatView.mode==="today"?lastTodayBannerSig:"";
+  if(anchor){
+    const el=document.querySelector(`#chat [data-msg-id="${anchor.id}"]`);
+    if(el){ const dy=el.getBoundingClientRect().top-anchor.top; if(Math.abs(dy)>1) window.scrollTo(0,window.scrollY+dy); }
+  }
+  updateNewMsgPill();
 }
 function renderChatStatic(){ renderChatView(); }
 function renderHistCal(){
@@ -732,8 +838,10 @@ function typingHtml(m){
   return `<div class="typing ${right?"right":""}"><div class="ava" style="background:${colorOf(m.speaker)}">${ava}</div><div class="tbub"><span>${esc(nameOf(m.speaker).split(" ").pop())} éppen ír</span><span class="dots"><span></span><span></span><span></span></span></div></div>`;
 }
 function canPlay(){
+  // A mai chatben az üzenetek akkor is megérkeznek, ha az olvasó feljebb olvas:
+  // lent gyűlnek, az oldal nem mozdul, a „Új üzenet ↓” gomb jelez.
   return chatView.mode==="today" && !$("tab-chat").classList.contains("hidden")
-    && document.visibilityState==="visible" && (forcePlay || chatAtBottom());
+    && document.visibilityState==="visible";
 }
 function maybeResumePlayback(){ if(revealQueue.length && !revealing && canPlay()) playQueue(); }
 function trimQueue(keep){
@@ -775,6 +883,7 @@ function ensureEpHead(m){
 async function playQueue(){
   if(revealing || !revealQueue.length) return;
   if(!canPlay()){ renderUnread(); return; }
+  if(chatAtBottom()) followLive=true; // az egész chat látszik: követjük az élőt
   revealing=true; renderUnread(); renderNext();
   const warnWait=warningUntil-Date.now();
   if(warnWait>0) await sleep(warnWait);
@@ -792,30 +901,37 @@ async function playQueue(){
       :Math.min(6500,Math.max(1200,1000+len*30))*(tense?1.25:1);
     typeMs*=speed;
     const restart=len>40 && backlog<3 && Math.random()<(tense?.3:.08);
+    typingSpeakerName=nameOf(m.speaker).split(" ").pop();
     $("typing").innerHTML=typingHtml(m);
-    if(forcePlay||chatAtBottom()) window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+    if(forcePlay||followLive) scrollChatToEnd(true); else updateNewMsgPill();
     if(restart){
       await sleep(typeMs*.45);
-      if(!canPlay()){ $("typing").innerHTML=""; break; }
-      $("typing").innerHTML="";
+      if(!canPlay()){ $("typing").innerHTML=""; typingSpeakerName=""; break; }
+      const tEl=$("typing").firstElementChild; if(tEl) tEl.classList.add("ghost"); // helye marad, csak elhalványul
       await sleep(700+Math.random()*800);
-      if(!canPlay()) break;
+      if(!canPlay()){ $("typing").innerHTML=""; typingSpeakerName=""; break; }
       $("typing").innerHTML=typingHtml(m);
       await sleep(typeMs*.55);
     }else await sleep(typeMs);
-    if(!canPlay()){ $("typing").innerHTML=""; break; }
+    if(!canPlay()){ $("typing").innerHTML=""; typingSpeakerName=""; break; }
     revealQueue.shift(); queuedIds.delete(m.id);
-    $("typing").innerHTML="";
+    $("typing").innerHTML=""; typingSpeakerName="";
     const div=document.createElement("div"); div.innerHTML=msgHtml(m);
     const el=div.firstElementChild; el.classList.add("livein");
     $("chat").appendChild(el); bindVoice($("chat")); beep();
-    if(forcePlay||chatAtBottom()) window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+    if(forcePlay||followLive){
+      if(el.getBoundingClientRect().height>window.innerHeight*0.78){
+        // Nagyon hosszú üzenet: az eleje gördüljön be olvashatóan, ne a vége.
+        followLive=false; cancelFollowScroll();
+        window.scrollTo({top:Math.max(0,window.scrollY+el.getBoundingClientRect().top-118),behavior:"smooth"});
+      }else scrollChatToEnd(true);
+    }else{ unseenBelow++; updateNewMsgPill(); }
     renderUnread();
     setTimeout(checkMarkRead,500);
     await sleep((350+Math.random()*500)*speed);
   }
   revealing=false;
-  if(!revealQueue.length){ forcePlay=false; $("typing").innerHTML=""; }
+  if(!revealQueue.length){ forcePlay=false; $("typing").innerHTML=""; typingSpeakerName=""; updateNewMsgPill(); }
   renderNext(); renderUnread();
   setTimeout(checkMarkRead,500);
 }
@@ -894,8 +1010,12 @@ function renderSums(){
   const ss=(D.summaries||[]).filter(s=>s.kind===sumKind);
   $("sums").innerHTML=ss.map(s=>`<div class="sum"><h3>${esc(s.title||"")}</h3><div class="per">${esc(lab[s.kind]||"")} · ${esc(s.periodLabel||"")}</div>${esc(s.text||"")}</div>`).join("")||`<p style='text-align:center;color:var(--muted)'>${esc(lab[sumKind])} még készül.</p>`;
 }
+let lastNoticesSig="";
 function renderNotices(){
   const ns=(D.stateNotices||[]).slice(-3).reverse();
+  const sig=JSON.stringify(ns);
+  if(sig===lastNoticesSig) return;
+  lastNoticesSig=sig;
   $("stateNotices").innerHTML=ns.map(n=>{
     const t=typeof n==="string"?n:(n.text||n.message||n.title||"");
     if(!t) return "";
@@ -985,12 +1105,16 @@ function nextTalkText(){
   if(h<6) return "Éjszaka van, alszanak — reggel írnak újra";
   return `Ma ${part} még írnak egymásnak`;
 }
+let lastNextSig="";
 function renderNext(){
   const el=$("nextTalk"); const st=readerStatus();
+  const txt=liveActive()?"💬 Éppen beszélgetnek…":nextTalkText()+((st.mode==="normal"&&!st.imminent)||(st.diaryPending&&st.mode!=="conflict")?".":"");
+  const sig=txt+"|"+(st.mode==="conflict"&&!liveActive())+"|"+(st.imminent&&!liveActive());
+  if(sig===lastNextSig) return;
+  lastNextSig=sig;
   el.classList.toggle("conflict",st.mode==="conflict"&&!liveActive());
   el.classList.toggle("imminent",st.imminent&&!liveActive());
-  if(liveActive()){ el.textContent="💬 Éppen beszélgetnek…"; return; }
-  el.textContent=nextTalkText()+((st.mode==="normal"&&!st.imminent)||(st.diaryPending&&st.mode!=="conflict")?".":"");
+  el.textContent=txt;
 }
 let relStripOpen=true, prevRelValues=null;
 try{ relStripOpen=localStorage.getItem("eletunknapjai-relstrip")!=="closed"; }catch(e){}
@@ -1019,11 +1143,14 @@ function renderRelStrip(){
   const st=readerStatus();
   const open=relStripOpen||st.mode==="conflict";
   const title=st.mode==="conflict"?"Köztük most — vita alatt":st.mode==="strained"?"Köztük most — feszültebben":"Köztük most";
+  const sig=title+"|"+open+"|"+REL_METRICS.map(([key])=>values[key]+":"+(deltas[key]||0)).join(",");
+  if(sig===box.dataset.sig) return; // változatlan sáv nem épül újra, nem tolja a szöveget
+  box.dataset.sig=sig;
   box.className="relstrip"+(st.mode==="conflict"?" conflict":"");
   box.innerHTML=`<div class="relhead"><span class="reltitle">${title}</span><button class="reltoggle" type="button" aria-expanded="${open?"true":"false"}">${open?"Összecsukom":"Mutatom"}</button></div>`
     +(open?`<div class="relgrid">${REL_METRICS.map(([key,lab,neg])=>{
       const d=deltas[key]||0;
-      const delta=d?`<span class="rdelta ${d>0?"up":"down"}" title="Változás az utolsó üzenet óta">${d>0?"▲ +":"▼ "}${d}</span>`:"";
+      const delta=d?`<span class="rdelta ${d>0?"up":"down"}" title="Változás az utolsó üzenet óta">${d>0?"▲ +":"▼ "}${d}</span>`:`<span class="rdelta none" aria-hidden="true">▲ +0</span>`;
       return `<div class="relmetric${neg?" neg":""}${d?" changed":""}" aria-label="${lab}: ${values[key]}${d?`, változás ${d>0?"+":""}${d}`:""}"><div class="rlab"><span>${lab}</span><span><span class="rval">${values[key]}</span> ${delta}</span></div><div class="rtrack"><div class="rfill" style="width:${values[key]}%"></div></div></div>`;
     }).join("")}</div>`:"");
   box.querySelector(".reltoggle").onclick=()=>{
