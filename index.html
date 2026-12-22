@@ -95,6 +95,13 @@ footer{text-align:center;color:#cbb9dd;font-size:13.5px;margin-top:22px;line-hei
 .emptychat .big{font-size:20px;color:var(--ink);margin-bottom:6px}
 @media(max-width:560px){.bub{max-width:84%;font-size:15.5px}.wrap{padding:10px 8px 80px}nav.tabs button{padding:8px 12px;font-size:14px}}
 
+.playlist{margin-top:14px;border:1px solid rgba(180,120,40,.45);border-radius:14px;padding:10px 12px;background:linear-gradient(145deg,rgba(74,20,32,.06),rgba(232,193,106,.14))}
+.playlist summary{cursor:pointer;font-weight:700;color:#7c2438}
+.playlist p{font-size:13px;color:var(--muted);margin:8px 0}
+.playlist h4{margin:12px 0 4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#9a6a1e}
+.playlist ul{list-style:none;margin:0;padding:0}
+.playlist li a{display:flex;gap:8px;padding:7px 6px;border-radius:8px;color:var(--ink);text-decoration:none}
+.playlist li a:hover{background:rgba(232,193,106,.22)}
 /* Témák */
 :root{--card:#fff;--bub:#fff;--bubr:#fdf3e7;--tabbg:rgba(30,20,50,.72);--tabink:#efe6f7;--subink:#d9cbe8;--footink:#cbb9dd;--bodybg:radial-gradient(1200px 600px at 80% -10%,#5b3a6e 0%,transparent 60%),radial-gradient(900px 500px at 0% 110%,#8a4a5e 0%,transparent 55%),linear-gradient(160deg,#241a3d,#1b1430 55%,#2d1b33);--diarybg:linear-gradient(180deg,#fffdf4,#fdf6e3);--track:#efe4d2;--selbg:#fff;color-scheme:light}
 body{background:#241a3d}
@@ -943,13 +950,19 @@ async function playQueue(){
 
 const TRAIT_LAB={empatia:"Empátia",humor:"Humor",kivancsisag:"Kíváncsiság",makacssag:"Makacsság",nyitottsag:"Nyitottság",optimizmus:"Optimizmus",szkepticizmus:"Szkepticizmus",tarsadalmi_bizalom:"Társadalmi bizalom",turelom:"Türelem"};
 function meter(lab,v){ v=Math.max(0,Math.min(100,Math.round(v||0))); return `<div class="meter"><div class="lab"><span>${esc(lab)}</span><span>${v}</span></div><div class="track"><div class="fill" style="width:${v}%"></div></div></div>`; }
+
+const PLAYLISTS={
+ reka:[["Munkához, lo-fi",[["Nujabes – Feather","hQ5x8pHoIPA"],["Jinsang – Affection","NAkZ8gUXcIE"]]],["Indie/folk, lágy alternatív",[["Bon Iver – Holocene","TWcyIpul8OE"],["Fleet Foxes – White Winter Hymnal","DrQRS40OKNE"],["Phoebe Bridgers – Motion Sickness","9sfYpolGCu8"],["Clairo – Sofia","L9l8zCOwEII"],["Billie Eilish – Ocean Eyes","BEcCTlN8c6U"],["Lorde – Ribs","b7pE8AG1jjE"]]],["Futáshoz",[["Imagine Dragons – Believer","IhP3J0j9JmY"],["Florence + The Machine – Dog Days Are Over","iWOyfLBYtuU"]]],["Naplóíráshoz",[["Sufjan Stevens – Mystery of Love","6zN98dHSFgQ"],["Vance Joy – Riptide","uJ_1HMAGb4k"]]]],
+ marcell:[["Levéltárhoz, sakkhoz",[["Bill Evans Trio – Waltz for Debby","wCINvavqFXk"],["Miles Davis – So What","ylXk1LBvIqU"],["Dave Brubeck – Take Five","vmDDOFXSgAs"],["Thelonious Monk – 'Round Midnight","IrAfjW5qiyo"],["John Coltrane – My Favorite Things","JQvc-Gkwhow"],["Oscar Peterson – Hymn to Freedom","Uy25C_s288g"]]],["Esti klasszikus",[["Chopin – Nocturne Op. 9 No. 2 (Arthur Rubinstein)","Nu48Z45ibxQ"],["Debussy – Clair de lune (Pascal Rogé)","c977QdbTImU"],["Ludovico Einaudi – Nuvole Bianche","sR2W2scFS4Y"],["Bach – Goldberg-variációk: Aria (Glenn Gould)","43sTxRVpRBM"],["Satie – Gymnopédie No. 1","2WfaotSK3mI"],["Beethoven – Holdfény-szonáta, 1. tétel (Claudio Arrau)","oqnKwesvSGQ"]]]]
+};
+function playlistHtml(c){const pl=PLAYLISTS[c.id];if(!pl)return"";return `<details class="playlist"><summary>🎵 ${esc(c.name.split(" ").pop())} lejátszási listája</summary><p>Koppints egy számra: YouTube Musicban nyílik, ott felveheted a saját listádra.</p>${pl.map(([g,ts])=>`<h4>${esc(g)}</h4><ul>${ts.map(([t,id])=>`<li><a href="https://music.youtube.com/watch?v=${id}" target="_blank" rel="noopener">▶ <span>${esc(t)}</span></a></li>`).join("")}</ul>`).join("")}</details>`;}
 function renderPeople(){
   let html=`<div class="cards">`;
   for(const c of (D.characters||[])){
     html+=`<div class="card">${c.portraitUrl?`<img class="portrait" loading="lazy" decoding="async" width="92" height="92" src="${esc(c.portraitUrl)}" alt="${esc(c.name)} portréja">`:""}<h3 style="color:${colorOf(c.id)}">${esc(c.name)}</h3>
     <div class="meta">${c.age?c.age+" éves · ":""}${c.birthday?"született: "+esc(huDate(c.birthday)):""}${c.status&&c.status!=="active"?" · jelenleg távol":""}</div>
     <p>${esc(c.bio||"")}</p>${c.appearance?`<p><strong>Külseje:</strong> ${esc(c.appearance)}</p>`:""}${c.mood?`<p style="color:var(--muted)"><em>Hangulata: ${esc(c.mood)}</em></p>`:""}
-    ${Object.entries(c.traits||{}).map(([k,v])=>meter(TRAIT_LAB[k]||k,v)).join("")}</div>`;
+    ${Object.entries(c.traits||{}).map(([k,v])=>meter(TRAIT_LAB[k]||k,v)).join("")}${playlistHtml(c)}</div>`;
   }
   html+=`</div>`;
   for(const r of (D.relationships||[])){
