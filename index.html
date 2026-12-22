@@ -255,11 +255,17 @@ function colorOf(id){ if(id==="user") return "#7a9a5b"; const i=(D?.characters||
 function initials(n){ return n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase(); }
 function huDate(iso){ const d=new Date(iso+"T12:00:00"); return d.toLocaleDateString("hu-HU",{year:"numeric",month:"long",day:"numeric",weekday:"long"}); }
 
-function beep(){
-  if(!beepOn) return;
+function beep(retried){
+  if(!beepOn || !audioUnlocked) return;
   try{
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state==="suspended") audioCtx.resume();
+    if(audioCtx.state!=="running"){
+      // Felfüggesztett hangnál nem ütemezünk oszcillátort (különben a
+      // csippanások sorakoznának és feloldáskor egyszerre szólnának);
+      // resume után egyszer újrapróbáljuk.
+      if(!retried){ const p=audioCtx.resume(); if(p&&p.then) p.then(()=>beep(true)).catch(()=>{}); }
+      return;
+    }
     const o=audioCtx.createOscillator(), g=audioCtx.createGain();
     o.type="sine"; o.frequency.value=880;
     g.gain.setValueAtTime(.0001,audioCtx.currentTime);
@@ -306,6 +312,12 @@ function maybeWarningBell(epIds){
     return true;
   }
   fresh.forEach(id=>pendingWarnEpIds.add(id));
+  // Ha csak felfüggesztett a hang, resume után egyszer újrapróbáljuk,
+  // hogy a harang koppintás nélkül se vesszen el.
+  if(audioUnlocked && audioCtx && audioCtx.state==="suspended"){
+    const p=audioCtx.resume();
+    if(p&&p.then) p.then(()=>{ if(flushPendingWarning()) setTimeout(maybeResumePlayback,1000); }).catch(()=>{});
+  }
   return false;
 }
 function flushPendingWarning(){
@@ -313,9 +325,10 @@ function flushPendingWarning(){
   return maybeWarningBell([...pendingWarnEpIds]);
 }
 function pageSound(){
+  if(!audioUnlocked) return;
   try{
     audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
-    if(audioCtx.state==="suspended") audioCtx.resume();
+    if(audioCtx.state!=="running"){ audioCtx.resume(); return; }
     const dur=.35, buf=audioCtx.createBuffer(1,audioCtx.sampleRate*dur,audioCtx.sampleRate), ch=buf.getChannelData(0);
     for(let i=0;i<ch.length;i++) ch[i]=(Math.random()*2-1)*(1-i/ch.length);
     const src=audioCtx.createBufferSource(); src.buffer=buf;
@@ -336,9 +349,19 @@ function unlockAudio(){
     }else if(flushPendingWarning()) setTimeout(maybeResumePlayback,1000);
   }catch(e){}
 }
-document.addEventListener("pointerdown",unlockAudio,{once:true});
-document.addEventListener("keydown",unlockAudio,{once:true});
-$("beepBtn").onclick=()=>{ beepOn=!beepOn; $("beepBtn").textContent = beepOn?"🔔 Csippanás: be":"🔕 Csippanás: ki"; if(beepOn && !flushPendingWarning()) beep(); };
+// Minden koppintás/billentyű újra felold: ha a hang háttérfül miatt
+// felfüggesztődött, a függő harang a következő koppintásra megszólal.
+document.addEventListener("pointerdown",unlockAudio);
+document.addEventListener("keydown",unlockAudio);
+try{ if(localStorage.getItem("eletunknapjai-beep")==="off") beepOn=false; }catch(e){}
+$("beepBtn").textContent = beepOn?"🔔 Csippanás: be":"🔕 Csippanás: ki";
+$("beepBtn").onclick=()=>{
+  beepOn=!beepOn;
+  try{ localStorage.setItem("eletunknapjai-beep",beepOn?"on":"off"); }catch(e){}
+  $("beepBtn").textContent = beepOn?"🔔 Csippanás: be":"🔕 Csippanás: ki";
+  if(!beepOn){ pendingWarnEpIds.forEach(id=>warnedEpIds.add(id)); pendingWarnEpIds.clear(); }
+  else if(!flushPendingWarning()) beep();
+};
 
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
@@ -1070,6 +1093,8 @@ async function load(){
     const msgs=allMessages();
     if(firstLoad){
       msgs.forEach(m=>seenMsg.add(m.id));
+      // Betöltéskor már meglévő beszélgetések nem harangoznak a folytatáskor sem.
+      (D.episodes||[]).forEach(ep=>warnedEpIds.add(ep.id));
       initReadState();
       renderChatStatic(); renderAll(); firstLoad=false;
       setTimeout(checkMarkRead,700);
