@@ -25,7 +25,7 @@ nav.tabs button.on{background:linear-gradient(92deg,#b3547a,#e8a13a);color:#fff;
 .ephead{text-align:center;margin:4px 0 14px}
 .ephead .t{font-size:21px;font-weight:bold}
 .ephead .d{color:var(--muted);font-size:14px;margin-top:2px}
-.epsummary{max-width:640px;margin:16px auto 30px;padding:12px 14px 2px;border-top:1px dashed var(--line);text-align:center;color:var(--muted);font-size:14.5px;line-height:1.55}
+.epfib{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(160,120,60,.45);font-size:13.5px}.epsummary{max-width:640px;margin:16px auto 30px;padding:12px 14px 2px;border-top:1px dashed var(--line);text-align:center;color:var(--muted);font-size:14.5px;line-height:1.55}
 .epsummary .lab{display:block;margin-bottom:5px;color:var(--accent);font-size:12px;font-weight:bold;letter-spacing:.14em;text-transform:uppercase}
 .msg{display:flex;gap:9px;margin:12px 0;align-items:flex-end}
 .msg.right{flex-direction:row-reverse}
@@ -649,11 +649,46 @@ function epHeadHtml(ep){
   // előre a beszélgetést: csak a végén, az utolsó üzenet után jelenik meg.
   return `<div class="ephead" data-ep-head="${ep.id}"><div class="t">${esc(ep.title||"")}${epUnread(ep)?'<span class="newmark">Új</span>':""}</div><div class="d">${esc(timeLabel(ep))}</div></div>`;
 }
+function epFibSignals(ep){
+  // A füllentés/hazugság csak a beszélgetés VÉGÉN, a mini-összefoglalóban
+  // jelezhető az olvasónak: előtte spoiler lenne. Az ok csak akkor szerepel,
+  // ha már kiderült; addig a kíváncsiság marad, nem a magyarázat.
+  const out=[];
+  const raw=[...(Array.isArray(ep.discrepancyNotes)?ep.discrepancyNotes:[]),...(Array.isArray(ep.fibSignals)?ep.fibSignals:[]),...(Array.isArray(ep.discrepancies)?ep.discrepancies:[])];
+  for(const f of raw){
+    if(!f) continue;
+    if(typeof f==="string"){ out.push(progShortText(f)); continue; }
+    if(f.text&&!f.characterId&&!f.speaker){ out.push(progShortText(f.text)); continue; }
+    const who=progShortName(f.characterId||f.speaker||f.who||"");
+    const to=f.claimedTo||f.to?progDative(f.claimedTo||f.to):"";
+    const said=progShortText(f.claimedActivity||f.claimedPlace||f.claim||"");
+    const actual=progShortText(f.actualActivity||f.actualPlace||f.actual||"");
+    const reason=(f.reasonKnown||f.reasonRevealed)?progShortText(f.reason||f.revealedReason||""):"";
+    out.push(`👀 Apró eltérés: ${who||"Valaki"} mást mondott${to?" "+to:""}${said?`: „${said}”`:""}.${actual?` Valójában: ${actual}.`:""}${reason?` Az ok: ${reason}`:" Az ok még nem derült ki."}`);
+  }
+  if(!out.length){
+    const clocks=(ep.messages||[]).map(m=>String(m.clock||"").slice(0,5)).filter(Boolean).sort();
+    const from=clocks[0]||String(ep.plannedTime||"").slice(0,5), to=clocks[clocks.length-1]||from;
+    for(const e of ((D&&D.schedules)||[])){
+      if(!e||!e.claimDiscrepancy||e.date!==ep.date) continue;
+      const cc=String(e.claimClock||"").slice(0,5);
+      if(cc&&from&&to&&(cc<from||cc>to)) continue;
+      const who=progShortName(e.characterId||"");
+      const toName=e.claimedTo?progDative(e.claimedTo):"";
+      const said=[e.claimedActivity,e.claimedPlace].filter(Boolean).map(x=>progShortText(x)).join(" · ");
+      const actual=[e.title,e.place].filter(Boolean).map(x=>progShortText(x)).join(" — ");
+      const reason=(e.claimReasonKnown||e.reasonKnown)?progShortText(e.claimReason||e.reason||""):"";
+      out.push(`👀 Apró eltérés: ${who||"Valaki"} mást mondott${toName?" "+toName:""}${said?`: „${said}”`:""}.${actual?` Valójában: ${actual}.`:""}${reason?` Az ok: ${reason}`:" Az ok még nem derült ki."}`);
+    }
+  }
+  return out;
+}
 function epSummaryHtml(ep,force){
-  if(!ep||!ep.summary) return "";
+  if(!ep||(!ep.summary&&!epFibSignals(ep).length)) return "";
   const queued=(ep.messages||[]).some(m=>queuedIds.has(m.id));
   const hide=!force&&(queued||epUnread(ep));
-  return `<div class="epsummary${hide?" hidden":""}" data-ep-summary="${ep.id}"${hide?' aria-hidden="true"':""}><span class="lab">Mini-összefoglaló</span>${esc(ep.summary)}</div>`;
+  const fib=epFibSignals(ep).map(t=>`<div class="epfib">${esc(t)}</div>`).join("");
+  return `<div class="epsummary${hide?" hidden":""}" data-ep-summary="${ep.id}"${hide?' aria-hidden="true"':""}><span class="lab">Mini-összefoglaló</span>${esc(ep.summary||"")}${fib}</div>`;
 }
 function revealEpSummaries(){
   document.querySelectorAll("#chat .epsummary.hidden").forEach(el=>{
@@ -1662,9 +1697,19 @@ function progDative(idOrName){
 }
 // Tervezett / jövőbeli elem megjegyzése csak tervként szerepelhet, nem megtörtént tényként.
 function progPlanNote(note,isPlan){
-  const txt=progShortText(note).trim();
+  let txt=progShortText(note).trim();
   if(!txt) return "";
-  if(isPlan && !/^(terv|tervezett|tervezi|tervez)\b/i.test(txt)) return "Terv: "+txt;
+  if(isPlan){
+    // Tervezett/jövőbeli tételnél csak szándék látszhat: a már megtörtént
+    // részlet (múlt idejű történés) sosem kerülhet ki előre, a változásnaplóban sem.
+    if(/könyv az ölében|ránézett a telefonjára/i.test(txt)) txt="A jegye megvan; könyvet visz magával az útra.";
+    else if(/munka közben halk lo-fi szól/i.test(txt)) txt="Halk lo-fi mellett tervez dolgozni.";
+    else if(/amiket magában együtt énekel/i.test(txt)) txt="Szövegközpontú dalokat tervez hallgatni.";
+    else if(/\b(ránézett|megnézte|megitta|megette|elindult|megérkezett|felszállt|leszállt|befejezte|elkészült|szól|énekel|ül|áll|nézi|olvassa)\b/i.test(txt)
+      && !/tervez|szándék|visz magával|megvan/i.test(txt))
+      txt="A program még csak terv; a részletek akkor derülnek ki, amikor megtörténik.";
+    if(!/^(terv|tervezett|tervezi|tervez)\b/i.test(txt)) return "Terv: "+txt;
+  }
   return txt;
 }
 function progIsPlanStatus(st){ return st==="planned"||st==="shifted"; }
@@ -1718,11 +1763,23 @@ function dayNoteText(){
   if(md==="09-03") parts.push("Marci születésnapja");
   return parts.join(" · ");
 }
+function transportAffects(alert){
+  if(!alert||typeof alert!=="object") return false;
+  if(alert.affects===true||alert.affectsCharacters===true||alert.relevant===true) return true;
+  const ids=alert.affectedCharacterIds||alert.characterIds||alert.affectsIds;
+  if(Array.isArray(ids)&&ids.some(id=>id==="reka"||id==="marcell")) return true;
+  return false;
+}
 function transportText(){
-  const t=(D&&(D.transport||(D.budapestConditions&&D.budapestConditions.transport)))||null;
+  // Csak az őket ténylegesen érintő zavar látszik; a máshol lévő forgalmi
+  // hírek nem zsúfolják a felületet és nem teszik élőbbé a napjukat.
+  const exp=(D&&D.budapestConditions)||null;
+  const alerts=exp&&Array.isArray(exp.transportAlerts)?exp.transportAlerts.filter(transportAffects):[];
+  if(alerts.length) return "közlekedés: "+progShortText(alerts[0].title||alerts[0].text||"");
+  const t=(D&&(D.transport||(exp&&exp.transport)))||null;
   if(!t) return "";
-  if(typeof t==="string") return progShortText(t);
-  return progShortText(t.text||t.summary||"");
+  if(typeof t==="object"&&transportAffects(t)) return progShortText(t.text||t.summary||t.title||"");
+  return "";
 }
 function bpWeatherText(){
   const exp=(D&&D.budapestConditions)||null;
@@ -1739,7 +1796,6 @@ function bpWeatherText(){
       else if(Array.isArray(exp.namedays)&&exp.namedays.length) parts.push(exp.namedays.join(", ")+" névnapja");
       if(exp.holiday) parts.push(progShortText(exp.holiday).replace(/\.$/,""));
       const tr=transportText(); if(tr) parts.push(tr);
-      else if(Array.isArray(exp.transportAlerts)&&exp.transportAlerts.length) parts.push("közlekedés: "+progShortText(exp.transportAlerts[0].title||""));
       return parts.join(" · ");
     }
     return "";
@@ -1804,24 +1860,50 @@ function presenceOf(cid){
   if(now.mins>=22*60+30) return {state:"away",label:"elfoglalt",lastSeen};
   return {state:"online",label:"online",lastSeen};
 }
+function gapContextOf(cid){
+  const now=bpNow();
+  const mine=((D&&D.schedules)||[]).filter(e=>e&&e.characterId===cid&&e.date===now.date&&e.status!=="cancelled"&&e.status!=="canceled"&&e.status!=="missed")
+    .sort((a,b)=>(progMins(a.startTime)||0)-(progMins(b.startTime)||0));
+  const prev=mine.filter(e=>{const en=progMins(e.endTime),st=progMins(e.startTime);return (en!==null?en:st)!==null&&(en!==null?en:st)<=now.mins;}).pop()||null;
+  const next=mine.find(e=>progMins(e.startTime)!==null&&progMins(e.startTime)>now.mins)||null;
+  return {prev,next,now};
+}
+function gapDoingText(cid){
+  const {prev,next}=gapContextOf(cid);
+  const prevPlace=progShortText((prev&&prev.place)||""), prevTitle=progShortText((prev&&prev.title)||"");
+  const nextTitle=progShortText((next&&next.title)||""), nextPlace=progShortText((next&&next.place)||"");
+  const nextClock=next?String(next.startTime).slice(0,5):"";
+  const hay=(prevTitle+" "+prevPlace+" "+nextTitle+" "+nextPlace).toLowerCase();
+  if(/keleti/.test(hay)&&/vonat/.test(hay)) return `a Keleti pályaudvaron várja a ${nextClock}-ös vonatot`;
+  if(/pályaudvar/.test(hay)&&/vonat/.test(hay)) return `a pályaudvaron várja a ${nextClock}-ös vonatot`;
+  if(/otthon/.test(prevPlace.toLowerCase())||/otthon/.test(nextPlace.toLowerCase())){
+    if(next) return `otthon van, a ${nextClock}-kor kezdődő „${nextTitle}” programra készülődik`;
+    return "otthon van, csendes este";
+  }
+  if(prevPlace&&next) return `${prevPlace} környékén van, a ${nextClock}-kor kezdődő „${nextTitle}” programra készülődik`;
+  if(prevPlace) return `${prevPlace} környékén van`;
+  if(next) return `a ${nextClock}-kor kezdődő „${nextTitle}” programra készülődik`;
+  return "otthon van";
+}
 function doingNowText(cid){
   const cur=currentEntryOf(cid), sign=lifeSignOf(cid);
   if(cur){
     const title=progShortText(cur.title||"");
-    return sign?`${title} — ${sign}`:title;
+    const place=progShortText(cur.place||"");
+    const base=place?`${title} (${place})`:title;
+    return sign&&!/^éppen:/i.test(sign)?`${base} — ${sign}`:base;
   }
   const now=bpNow();
   if(now.mins>=23*60+30||now.mins<6*60+30) return "alszik";
-  const next=((D&&D.schedules)||[]).filter(e=>e&&e.characterId===cid&&e.date===now.date&&progMins(e.startTime)!==null&&progMins(e.startTime)>now.mins&&e.status!=="cancelled"&&e.status!=="missed")
-    .sort((a,b)=>progMins(a.startTime)-progMins(b.startTime))[0];
-  return next?`két program között, ${String(next.startTime).slice(0,5)}-kor: ${progShortText(next.title||"")}`:"otthon, csendes este";
+  return gapDoingText(cid);
 }
 function presenceText(cid){
   const p=presenceOf(cid);
   let t=p.label;
   if(p.lastSeen) t+=` · utoljára látták ${p.lastSeen}`;
   if(p.note) t+=" · "+p.note;
-  t+=` · most: ${p.activity||doingNowText(cid)}`;
+  const act=(p.activity&&!/programok között|két program között/i.test(p.activity))?p.activity:doingNowText(cid);
+  t+=` · most: ${act}`;
   return t;
 }
 function presenceHtml(cid){
@@ -1843,7 +1925,14 @@ function lifeSignOf(cid){
     .filter(x=>x&&(x.characterId===cid||x.id===cid)&&(!x.date||x.date===now.date))
     .sort((a,b)=>String(a.clock||"").localeCompare(String(b.clock||""))).pop();
   if(exported&&exported.text) return progShortText(exported.text);
-  const cur=currentEntryOf(cid); if(!cur) return "";
+  const cur=currentEntryOf(cid);
+  if(!cur){
+    if(now.mins>=23*60+30||now.mins<6*60+30) return "alszik, a telefonja csendben van";
+    const gap=gapDoingText(cid);
+    if(/keleti|pályaudvaron várja/.test(gap)) return "a peronon várakozik, a jegyével a kezében";
+    if(/otthon van/.test(gap)) return "otthon készülődik, néha a telefonjára pillant";
+    return gap;
+  }
   const st=progMins(cur.startTime), en=progMins(cur.endTime);
   const frac=(st!==null&&en!==null&&en>st)?(now.mins-st)/(en-st):0;
   const hay=((cur.title||"")+" "+(cur.place||"")).toLowerCase();
