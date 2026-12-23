@@ -2677,8 +2677,20 @@ function lifeSignOf(cid){
     if(clean) return clean;
   }
   const cur=currentEntryOf(cid);
+  // Apró életjel: időponthoz kötött, determinisztikus mikromozzanat,
+  // nem ismétlődik minden frissítéskor és nem állít jövőbeli tényt.
+  const bucket=Math.floor(now.mins/25);
+  const pick=arr=>arr[presHash(cid+now.date+bucket)%arr.length];
+  if(now.mins>=23*60+30||now.mins<6*60+30){
+    if(cur&&!/alszik|alvás|lefekvés|pihenés/.test(((cur.title||"")+" "+(cur.place||"")).toLowerCase())
+       &&presClassify((cur.title||"")+" "+(cur.place||"")).kind!=="hard"){
+      // Ritka éjjeli ébrenlét csak akkor, ha a program is azt mondja.
+    }else{
+      return pick(["alszik, a telefonja némán töltődik","alszik, egyszer megfordult álmában",
+        "alszik, a szobában csend van","alszik, a telefonja lefelé fordítva pihen"]);
+    }
+  }
   if(!cur){
-    if(now.mins>=23*60+30||now.mins<6*60+30) return "alszik, a telefonja csendben van";
     const gap=gapDoingText(cid);
     if(/keleti|pályaudvaron várja/.test(gap)) return "a peronon várakozik, a jegyével a kezében";
     if(/otthon van/.test(gap)) return "otthon készülődik, néha a telefonjára pillant";
@@ -2691,24 +2703,35 @@ function lifeSignOf(cid){
   if(/vonat/.test(hay)) sign=frac<.15?"most szállt fel a vonatra":frac>.85?"hamarosan megérkezik":"úton van, az ablak mellett ül";
   else if(/pályaudvar/.test(hay)) sign=frac<.5?"úton van a pályaudvarra":"már a peron felé tart";
   else if(/zuhany|reggeli/.test(hay)) sign=frac<.5?"éppen reggelizik":"készülődik a napra";
-  else if(/futás/.test(hay)) sign="fut, a telefonja a zsebében";
-  else if(/illusztr|rajzasztal|munka/.test(hay)) sign=frac<.5?"a rajzasztalnál dolgozik":"egy részletet finomít a munkáján";
+  else if(/futás/.test(hay)) sign=(bpWeather&&Number(bpWeather.precip)>0&&Number(bpWeather.precip)<2)
+    ?"könnyű esőben fut, láthatóan jólesik neki":"fut, a telefonja a zsebében";
+  else if(/illusztr|rajzasztal|munka|egyeztetés/.test(hay)) sign=pick([
+    "a telefonja lefelé fordítva pihen mellette","nyújtózik egyet, aztán visszaül a munkához",
+    "vizet iszik, a vállát megmozgatja","egy részletet finomít, közben halkan szól a zene"]);
   else if(/bevásárlás|piac|bolt/.test(hay)) sign=frac<.5?"a piacon nézelődik":"sorban áll a boltban";
   else if(/séta/.test(hay)) sign="sétál, közben a fényeket nézi";
   else if(/naplóírás/.test(hay)) sign="naplót ír, csendben";
   else if(/lefekvés|alszik/.test(hay)) sign="lefekvéshez készülődik";
   else if(/ebéd|vacsora/.test(hay)) sign="asztalnál ül, telefon nélkül";
   else if(/csomagolás/.test(hay)) sign="ajándékot csomagol";
-  else if(/olvasás|könyv|zene|pihenés/.test(hay)) sign="csendben pihen";
+  else if(/olvasás|könyv|zene|pihenés|kipakol/.test(hay)) sign=pick([
+    "csendben pihen, a telefonja töltődik","ásít egyet, aztán tovább olvas",
+    "teát kortyol, a válláról lassan lekerül a nap","csendben van, néha kinéz az ablakon"]);
   else if(/ébredés|kávé/.test(hay)) sign="kávét főz magának";
   else if(/várakozás/.test(hay)) sign="várakozik, néha a telefonjára néz";
   else sign=cur.place?huPlacePhrase(cur.place):"csendben van, néha a telefonjára pillant";
   const outdoor=/séta|futás|piac|bolt|pályaudvar|utaz|belváros|duna|utca|környék/.test(hay);
   if(outdoor&&bpWeather){
-    if(Number(bpWeather.precip)>0) sign+=", az időjárás miatt lassabban halad";
+    if(Number(bpWeather.precip)>=2) sign+=", az eső miatt óvatosabban halad";
+    else if(Number(bpWeather.precip)>0&&!/esőben/.test(sign)) sign+=", szemerkél körülötte az eső";
+    else if(Number(bpWeather.wind)>=30) sign+=", a szél belekap a kabátjába";
     else if(bpWeather.temp!==null&&bpWeather.temp!==undefined&&bpWeather.temp<=2) sign+=", kabátban, sállal";
+    else if(bpWeather.temp!==null&&bpWeather.temp!==undefined&&bpWeather.temp>=28) sign+=", árnyékot keres közben";
     if(bpWeather.sunset&&progMins(bpWeather.sunset)!==null&&now.mins>progMins(bpWeather.sunset)) sign+=", már sötétben";
   }
+  // Esti fáradtság csak viselkedésben, nem állapotstatisztikaként.
+  if(now.mins>=21*60&&/olvas|pihen|zene|könyv|csendes/.test(hay)&&!/ásít/.test(sign))
+    sign+=", lassan elálmosodik";
   return sign;
 }
 
