@@ -1698,6 +1698,43 @@ function progShortText(s){
     .replace(/Marcellal/g,"Marcival").replace(/Marcellel/g,"Marcivel")
     .replace(/Marcell/g,"Marci");
 }
+// Kimenet előtti magyar mondatellenőrzés a jelenlét-, életjel- és
+// programmondatokra: ismétlődő szó/rag, „programra készülődik”-féle
+// sablonos szerkezet és helyszín+rag duplikáció nem mehet ki olvasó elé.
+function huProofread(s){
+  let t=progShortText(String(s??"")).replace(/\s{2,}/g," ").trim();
+  if(!t) return t;
+  // „a 13:30-kor kezdődő „Közös ebéd…” programra készülődik” ->
+  // „13:30-tól közös ebéd…” (természetes, nem programszerű)
+  t=t.replace(/,?\s*a\s+(\d{1,2}:\d{2})-kor\s+kezdődő\s+[„"]([^”"]+)[”"]\s+programra\s+készülődik/gi,
+    (m,clock,title)=>`, ${clock}-tól ${title.charAt(0).toLowerCase()+title.slice(1)}`);
+  t=t.replace(/,?\s*(\d{1,2}:\d{2})-kor\s+kezdődik:\s*([A-ZÁÉÍÓÖŐÚÜŰ])/g,
+    (m,clock,ch)=>`, ${clock}-tól ${ch.toLowerCase()}`);
+  // Helyszín, amely már ragozott alakot hordoz, nem kap még egy ragot:
+  // „Szülői ház Nyíregyháza környékén környékén van” ->
+  // „a szülői házban van Nyíregyháza környékén”
+  t=t.replace(/^Szülői ház\s+(.+?)\s+környékén(?:\s+környékén)?\s+van\b/i,
+    (m,where)=>`a szülői házban van ${where} környékén`);
+  t=t.replace(/^Szülői ház(?:\s+környékén)?\s+van\b/i,"a szülői házban van");
+  // Egymás után ismétlődő szó (pl. „környékén környékén”, „van van”)
+  t=t.replace(/\b([a-záéíóöőúüű]+)(?:\s+\1\b)+/gi,"$1");
+  // Ismétlődő kétszavas szerkezet
+  t=t.replace(/\b([a-záéíóöőúüű]+\s+[a-záéíóöőúüű]+)(?:\s+\1\b)+/gi,"$1");
+  t=t.replace(/\s+([,.;:!?])/g,"$1").replace(/,\s*,/g,",").trim();
+  return t;
+}
+function huPlacePhrase(place){
+  const p=progShortText(place||"").trim();
+  if(!p) return "";
+  if(/^szülői ház\s+(.+?)\s+környékén$/i.test(p))
+    return p.replace(/^szülői ház\s+(.+?)\s+környékén$/i,"a szülői házban van $1 környékén");
+  if(/^szülői ház$/i.test(p)) return "a szülői házban van";
+  if(/környékén$/i.test(p)) return p.charAt(0).toLowerCase()+p.slice(1)+" van";
+  if(/(ban|ben|on|en|ön|nál|nél|tól|től|hoz|hez|höz)$/i.test(p))
+    return p.charAt(0).toLowerCase()+p.slice(1)+" van";
+  if(/^otthon/i.test(p)) return p.replace(/^otthon,\s*/i,"otthon van ");
+  return p+" környékén van";
+}
 function progShortName(idOrName){
   const c=charOf(idOrName);
   const raw=c?c.name:String(idOrName||"");
@@ -1827,7 +1864,7 @@ function progNoteForStatus(note,status){
   const txt=progShortText(note||"").trim();
   if(!txt) return "";
   const st=String(status||"planned").toLowerCase();
-  if(st==="planned"||st==="shifted") return progPlannedNoteText(txt);
+  if(st==="planned"||st==="shifted") return huProofread(progPlannedNoteText(txt));
   if(st==="missed"||st==="cancelled"||st==="canceled"){
     // Elmaradt/törölt elemnél csak az ok látszhat; terv- vagy
     // megtörténtnek szóló jegyzet nem maradhat rajta.
@@ -1835,9 +1872,9 @@ function progNoteForStatus(note,status){
     if(!clean||progHasPlanWording(clean)) return "";
     return /(miatt|elmaradt|töröl|lemond|nem\s+sikerült|késés|beteg|rosszul|akadály|közbejött|nem\s+indult|nem\s+volt)/i.test(clean)?clean:"";
   }
-  if(st==="done") return progActualizePlanText(txt,"past");
+  if(st==="done") return huProofread(progActualizePlanText(txt,"past"));
   // current és minden más, már zajló állapot: jelen idejű tényleges.
-  return progActualizePlanText(txt,"present");
+  return huProofread(progActualizePlanText(txt,"present"));
 }
 function progReasonForStatus(reason,status){
   const txt=progShortText(reason||"").trim();
@@ -2456,15 +2493,16 @@ function gapDoingText(cid){
   const hay=(prevTitle+" "+prevPlace+" "+nextTitle+" "+nextPlace).toLowerCase();
   if(/keleti/.test(hay)&&/vonat/.test(hay)) return `a Keleti pályaudvaron várja a ${nextClock}-ös vonatot`;
   if(/pályaudvar/.test(hay)&&/vonat/.test(hay)) return `a pályaudvaron várja a ${nextClock}-ös vonatot`;
+  const nextLow=nextTitle?nextTitle.charAt(0).toLowerCase()+nextTitle.slice(1):"";
   if(/bevásárl|piac|bolt/.test((prevTitle+" "+prevPlace).toLowerCase())&&/otthon/.test(nextPlace.toLowerCase())&&next)
-    return `hazafelé tart, a ${nextClock}-kor kezdődő „${nextTitle}” programra készülődik`;
+    return huProofread(`hazafelé tart, ${nextClock}-tól ${nextLow}`);
   if(/otthon/.test(prevPlace.toLowerCase())||/otthon/.test(nextPlace.toLowerCase())){
-    if(next) return `otthon van, a ${nextClock}-kor kezdődő „${nextTitle}” programra készülődik`;
+    if(next) return huProofread(`otthon van, ${nextClock}-tól ${nextLow}`);
     return "otthon van, csendes este";
   }
-  if(prevPlace&&next) return `${prevPlace} környékén van, a ${nextClock}-kor kezdődő „${nextTitle}” programra készülődik`;
-  if(prevPlace) return `${prevPlace} környékén van`;
-  if(next) return `a ${nextClock}-kor kezdődő „${nextTitle}” programra készülődik`;
+  if(prevPlace&&next) return huProofread(`${huPlacePhrase(prevPlace)}, ${nextClock}-tól ${nextLow}`);
+  if(prevPlace) return huProofread(huPlacePhrase(prevPlace));
+  if(next) return huProofread(`${nextClock}-tól ${nextLow}`);
   return "otthon van";
 }
 function doingNowText(cid){
@@ -2521,8 +2559,8 @@ function presenceText(cid){
   if(p.reason&&p.age!==null&&p.age>90&&awake
      &&!(p.note+" "+p.activity).toLowerCase().includes(p.reason.toLowerCase().split(",")[0]))
     t+=" · "+p.reason;
-  t+=` · most: ${p.activity}`;
-  return t;
+  t+=` · most: ${huProofread(p.activity)}`;
+  return huProofread(t);
 }
 function presenceHtml(cid){
   const p=presenceOf(cid);
@@ -2569,7 +2607,7 @@ function lifeSignOf(cid){
   else if(/olvasás|könyv|zene|pihenés/.test(hay)) sign="csendben pihen";
   else if(/ébredés|kávé/.test(hay)) sign="kávét főz magának";
   else if(/várakozás/.test(hay)) sign="várakozik, néha a telefonjára néz";
-  else sign="éppen: "+progShortText(cur.title||"").toLowerCase();
+  else sign=cur.place?huPlacePhrase(cur.place):"csendben van, néha a telefonjára pillant";
   const outdoor=/séta|futás|piac|bolt|pályaudvar|utaz|belváros|duna|utca|környék/.test(hay);
   if(outdoor&&bpWeather){
     if(Number(bpWeather.precip)>0) sign+=", az időjárás miatt lassabban halad";
@@ -2585,13 +2623,21 @@ function lifeSignDisplayOf(cid){
   if(TYPING_CLAIM_RE.test(sign)&&!hasFreshTyping(cid)) return "";
   const now=bpNow(), signs=presLifeSignsToday(cid,now);
   if(signs.length&&now.mins-signs[signs.length-1].seen.mins>75) return ""; // régi életjel nem „most”
-  let cleaned=progNoteForStatus(sign,"current").replace(/\.$/,"");
+  let cleaned=huProofread(progNoteForStatus(sign,"current").replace(/\.$/,""));
   cleaned=cleaned.replace(/szünetet tartott/i,"szünetet tart")
     .replace(/nyújtózott/i,"nyújtózik").replace(/tartott/i,"tart");
+  cleaned=huProofread(cleaned);
   if(!cleaned) return "";
-  const act=presenceOf(cid).activity.toLowerCase();
+  const act=huProofread(presenceOf(cid).activity).toLowerCase();
   const low=cleaned.toLowerCase();
   if(act.includes(low)||low.includes(act)) return "";
+  // Ugyanaz a következő esemény (időpont + cím) nem szerepelhet kétszer:
+  // ha a jelenlét már mondja, az életjel nem ismétli meg.
+  const clockOf=s=>(String(s).match(/\b\d{1,2}:\d{2}\b/)||[])[0]||"";
+  if(clockOf(low)&&clockOf(low)===clockOf(act)) return "";
+  const words=s=>new Set(s.split(/[^a-záéíóöőúüű0-9:]+/).filter(w=>w.length>3));
+  const aw=words(act), shared=[...words(low)].filter(w=>aw.has(w));
+  if(shared.length>=3) return "";
   // A jelenlét „most:” része már tartalmazza a telefonra pillantást /
   // vonatozást; az életjelet nem ismételjük meg mellette.
   if(/telefon/.test(low)&&/telefon/.test(act)) return "";
