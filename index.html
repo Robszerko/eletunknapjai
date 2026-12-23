@@ -272,6 +272,7 @@ html[data-theme="tenger"] .nexttalk.conflict,html[data-theme="naplemente"] .next
 .prognav .progdate{font-weight:700;font-size:15.5px;text-align:center;min-width:0}
 .prognav .progdate .matag{display:inline-block;margin-left:7px;padding:1px 9px;border-radius:999px;background:linear-gradient(92deg,#8a2438,#b3547a);color:#fff;font-size:12px;font-weight:800;vertical-align:2px}
 .prognote{text-align:center;color:var(--muted);font-size:12.5px;margin:0 0 14px}
+.progattrib{text-align:center;color:var(--muted);font-size:11px;margin:14px 8px 4px;opacity:.75}
 .progcols{display:grid;grid-template-columns:1fr;gap:18px}
 @media(min-width:760px){.progcols{grid-template-columns:1fr 1fr}}
 .progcol h3{margin:0 0 10px;font-size:18px;display:flex;align-items:center;gap:8px}
@@ -1748,6 +1749,98 @@ async function fetchBpWeather(){
     if(!$("tab-program").classList.contains("hidden")) renderProgram();
   }catch(e){ /* csendben marad a történet; hibajelzés sosem kerül az olvasó elé */ }
 }
+/* ---- Budapest ma: levegő/pollen, árfolyam, programajánló ----
+   Kulcs nélküli, ingyenes források, böngészőből hívva (CORS rendben):
+   Open-Meteo levegőminőség/pollen, Frankfurter (EKB-árfolyam),
+   Classical Concert Map budapesti koncert/opera/színház/film listája.
+   Csak a napjukhoz illő, könnyű sor látszik; hiba esetén csendben kimarad.
+   Üzemanyagárra és moziműsorra nincs ellenőrzött kulcs nélküli forrás,
+   ezért azok nem szerepelnek kitalált adattal. */
+let bpExtras=null;
+try{ const x=JSON.parse(localStorage.getItem("eletunknapjai-bp-extras")||"null");
+  if(x&&Date.now()-x.at<30*60000) bpExtras=x; }catch(e){}
+async function fetchBpExtras(){
+  if(bpExtras&&Date.now()-bpExtras.at<30*60000) return;
+  const out={at:Date.now()};
+  try{
+    const r=await fetch("https://air-quality-api.open-meteo.com/v1/air-quality?latitude=47.4979&longitude=19.0402&current=european_aqi,birch_pollen,grass_pollen,ragweed_pollen,alder_pollen,mugwort_pollen&timezone=Europe%2FBudapest");
+    if(r.ok){ const c=(await r.json()).current||{};
+      out.aqi=c.european_aqi;
+      const pollens=[["nyír",c.birch_pollen],["fű",c.grass_pollen],["parlagfű",c.ragweed_pollen],
+        ["éger",c.alder_pollen],["üröm",c.mugwort_pollen]].filter(p=>Number(p[1])>=10)
+        .sort((a,b)=>b[1]-a[1]);
+      if(pollens.length) out.pollen=pollens[0][0]+"pollen "+Math.round(pollens[0][1])+" szem/m³";
+    }
+  }catch(e){}
+  try{
+    const r=await fetch("https://api.frankfurter.dev/v1/latest?base=EUR&symbols=HUF");
+    if(r.ok){ const j=await r.json(); if(j.rates&&j.rates.HUF) out.eurHuf=Math.round(j.rates.HUF*10)/10; }
+  }catch(e){}
+  try{
+    const today=bpNow().date;
+    const to=new Date(Date.now()+3*86400000).toISOString().slice(0,10);
+    const urls=[
+      "https://classicalconcertmap.com/api/concerts?country=HU&from="+today+"&to="+to+"&limit=20&status=performed",
+      "https://classicalconcertmap.com/api/extra-concerts?country=HU&from="+today+"&to="+to+"&limit=20"];
+    const lists=await Promise.all(urls.map(u=>fetch(u).then(r=>r.ok?r.json():null).catch(()=>null)));
+    const nowKey=today+"T"+progClock(bpNow().mins);
+    const evs=[];
+    for(const l of lists) for(const c of ((l&&l.concerts)||[])){
+      if(c.city_name!=="Budapest"||!c.date_start||c.date_start<nowKey) continue;
+      if(c.status==="cancelled"||c.status==="postponed") continue;
+      evs.push(c);
+    }
+    evs.sort((a,b)=>String(a.date_start).localeCompare(String(b.date_start)));
+    if(evs.length){ const c=evs[0];
+      out.event={when:String(c.date_start).slice(5,10).replace("-",".")+" "+String(c.date_start).slice(11,16),
+        title:c.concert_title||c.venue_name||"",venue:c.venue_name||"",url:c.url||""};
+    }
+  }catch(e){}
+  if(out.aqi!==undefined||out.eurHuf||out.event){
+    bpExtras=out;
+    try{ localStorage.setItem("eletunknapjai-bp-extras",JSON.stringify(out)); }catch(e){}
+    if(!$("tab-program").classList.contains("hidden")) renderProgram();
+  }
+}
+const DAILY_RECS=[
+  ["könyv","Ted Chiang: Életed története és más novellák","Rékának, esti olvasásra"],
+  ["zene","Bill Evans: Peace Piece","Marcinak, levéltári csendhez"],
+  ["film","Előző életek (Past Lives, 2023)","kettejüknek, ha egyszer tényleg leülnek"],
+  ["könyv","Szerb Antal: Utas és holdvilág","Marcinak, jegyzetfüzettel vagy anélkül"],
+  ["zene","Platon Karataev: Valaki jár a fák hegyén","Rékának, illusztrálás mellé"],
+  ["könyv","Krasznahorkai László: Sátántangó","lassú estére, nem futás után"],
+  ["film","A torinói ló (2011)","Marcinak, ha bírja a csendet"],
+  ["zene","Keith Jarrett: The Köln Concert","esti klasszikus helyett is"],
+  ["könyv","Esterházy Péter: Harmonia caelestis","hosszú hétvégére"],
+  ["film","Amélie csodálatos élete (2001)","Rékának, könnyű estére"],
+  ["zene","Nick Drake: Pink Moon","naplóírás mellé, halkan"],
+  ["könyv","Márai Sándor: A gyertyák csonkig égnek","két ember, egy hosszú este"],
+  ["film","Mielőtt felkel a nap (1995)","sétálós beszélgetéshez"],
+  ["zene","Arvo Pärt: Spiegel im Spiegel","Marcinak, zsebórához illően"]];
+function dailyRecText(){
+  const d=bpNow().date, n=Number(d.replace(/-/g,""))%DAILY_RECS.length;
+  const r=DAILY_RECS[n];
+  return "mai ajánló ("+r[0]+"): "+r[1]+" — "+r[2];
+}
+function bpExtrasHtml(){
+  const parts=[];
+  if(bpExtras){
+    if(bpExtras.aqi!==undefined&&bpExtras.aqi!==null){
+      const a=Number(bpExtras.aqi);
+      const label=a<=20?"kiváló":a<=40?"jó":a<=60?"közepes":a<=80?"rossz":"nagyon rossz";
+      parts.push("levegő: "+label+" ("+Math.round(a)+")");
+    }
+    if(bpExtras.pollen) parts.push(bpExtras.pollen);
+    if(bpExtras.eurHuf) parts.push("1 € = "+String(bpExtras.eurHuf).replace(".",",")+" Ft");
+    if(bpExtras.event&&bpExtras.event.title){
+      const t=esc(bpExtras.event.when+" "+bpExtras.event.title+(bpExtras.event.venue?" · "+bpExtras.event.venue:""));
+      parts.push("budapesti program: "+(bpExtras.event.url
+        ?'<a href="'+esc(bpExtras.event.url)+'" target="_blank" rel="noopener">'+t+"</a>":t));
+    }
+  }
+  parts.push(esc(dailyRecText()));
+  return parts.join(" · ");
+}
 function moonText(){
   const syn=29.530588853, known=Date.UTC(2000,0,6,18,14);
   const age=((Date.now()-known)/86400000)%syn, a=age<0?age+syn:age;
@@ -1773,9 +1866,24 @@ function transportAffects(alert){
 function transportText(){
   // Csak az őket ténylegesen érintő zavar látszik; a máshol lévő forgalmi
   // hírek nem zsúfolják a felületet és nem teszik élőbbé a napjukat.
+  // Források egymás mellett: MÁVINFORM (vonat) és BKK FUTÁR (budapesti
+  // járatok). A BKK-kulcs sosem kerül ide: a származtatott, őket érintő
+  // riasztásokat egy 5 perces szerveroldali ellenőrzés írja az élő adatba,
+  // ez a felület csak megjeleníti, percenként frissülve.
   const exp=(D&&D.budapestConditions)||null;
   const alerts=exp&&Array.isArray(exp.transportAlerts)?exp.transportAlerts.filter(transportAffects):[];
-  if(alerts.length) return "közlekedés: "+progShortText(alerts[0].title||alerts[0].text||"");
+  if(alerts.length){
+    const shown=alerts.slice(0,2).map(a=>{
+      const src=a.source?String(a.source).toUpperCase()+" · ":"";
+      const delay=(a.delayMinutes!==null&&a.delayMinutes!==undefined&&Number(a.delayMinutes)>=10)
+        ?" ("+Number(a.delayMinutes)+" perces késés)":"";
+      return src+progShortText(a.title||a.text||"")+delay;
+    }).filter(Boolean);
+    let out="közlekedés: "+shown.join(" · ");
+    if(alerts.some(a=>String(a.source||"").toUpperCase()==="BKK"))
+      out+=" · Data source: BKK Zrt., CC BY 4.0";
+    return out;
+  }
   const t=(D&&(D.transport||(exp&&exp.transport)))||null;
   if(!t) return "";
   if(typeof t==="object"&&transportAffects(t)) return progShortText(t.text||t.summary||t.title||"");
@@ -2155,7 +2263,7 @@ function renderProgram(){
   const unreadIds=progUnreadChanges().map(c=>c.id).join(",");
   const sig=sel+"|"+(sel===today?now.mins:"")+"|"+JSON.stringify(entries)
     +"|"+(D?JSON.stringify((D.characters||[]).map(c=>c.id+c.name+(c.portraitUrl?c.portraitUrl.length:0))):"")
-    +"|"+bpWeatherText()+"|"+["reka","marcell"].map(id=>presenceText(id)+lifeSignOf(id)).join("|")+"|"+JSON.stringify(highlighted)+"|"+unreadIds+"|"+[...progHighlightIds].sort((a,b)=>a-b).join(",");
+    +"|"+bpWeatherText()+"|"+bpExtrasHtml()+"|"+["reka","marcell"].map(id=>presenceText(id)+lifeSignOf(id)).join("|")+"|"+JSON.stringify(highlighted)+"|"+unreadIds+"|"+[...progHighlightIds].sort((a,b)=>a-b).join(",");
   if(sig===programSig && box.innerHTML) return; // változatlanul nincs DOM-újraépítés, nincs ugrás
   programSig=sig;
   const isToday=sel===today;
@@ -2170,7 +2278,7 @@ function renderProgram(){
     }
   }
   let html=`<div class="proghead"><h2>Napi program</h2></div>
-  <p class="progintro">Réka és Marci napja, ahogy valójában alakul — élőben, a nap 24 órájában. Az elmaradt, átcsúszott és törölt programok is látszanak, az okukkal együtt.</p>${isToday&&bpWeatherText()?`<p class="bpconditions">${esc(bpWeatherText())}</p>`:""}
+  <p class="progintro">Réka és Marci napja, ahogy valójában alakul — élőben, a nap 24 órájában. Az elmaradt, átcsúszott és törölt programok is látszanak, az okukkal együtt.</p>${isToday&&bpWeatherText()?`<p class="bpconditions">${esc(bpWeatherText())}</p>`:""}${isToday?`<p class="bpconditions">${bpExtrasHtml()}</p>`:""}
   <div class="prognav">
     <button type="button" id="progPrev" ${idx<=0?"disabled":""} aria-label="Előző nap">‹ Előző nap</button>
     <span class="progdate">${esc(huDate(sel))}${isToday?'<span class="matag">ma</span>':""}</span>
@@ -2237,7 +2345,7 @@ function renderProgram(){
           <span class="ptime">${time}</span>
           <div class="pbody">
             <div class="ptitle">${esc(progShortText(e.title||""))}<span class="pill ${pillCls}">${esc(st)}</span>${e.id===nowId?'<span class="nowtag">Most</span>':""}${e.id===nextId?'<span class="nexttag">Következik</span>':""}</div>
-            ${e.place?`<div class="pmeta">📍 ${esc(progShortText(e.place))}</div>`:""}
+            ${e.place?`<div class="pmeta">📍 ${esc(progShortText(e.place))}${/pályaudvar|állomás|tér|utca|út|körút|piac|belváros|duna-part/i.test(e.place)?` · <a href="https://www.openstreetmap.org/search?query=${encodeURIComponent(progShortText(e.place)+" Budapest")}" target="_blank" rel="noopener">térkép</a>`:""}</div>`:""}
             ${note?`<div class="pmeta">${esc(note)}</div>`:""}
             ${e.statusReason?`<div class="preason">Ok: ${esc(progShortText(e.statusReason))}</div>`:""}
             ${claim}
@@ -2250,6 +2358,7 @@ function renderProgram(){
     }
     html+=`</div>`;
   }
+  html+=`<p class="progattrib">Közlekedési adatok: MÁVINFORM és BKK FUTÁR · Data source: BKK Zrt., CC BY 4.0 · Időjárás, levegő, pollen: Open-Meteo · Árfolyam: EKB (Frankfurter) · Programok: Classical Concert Map · Térkép: © OpenStreetMap közreműködők</p>`;
   const progVisible=!$("tab-program").classList.contains("hidden");
   const keepY=window.scrollY;
   box.innerHTML=html;
@@ -2397,6 +2506,7 @@ async function load(){
 load(); setInterval(load,15000);
 // A Most-jel és a változásjelzés percenként is frissül, görgetési ugrás nélkül.
 fetchBpWeather(); setInterval(fetchBpWeather,5*60000);
+fetchBpExtras(); setInterval(fetchBpExtras,30*60000);
 setInterval(()=>{ if(!D) return; const y=window.scrollY;
   renderProgramChangeNotice(); renderLiveNotice(); renderNext();
   if(!$("tab-program").classList.contains("hidden")) renderProgram();
