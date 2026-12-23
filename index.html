@@ -592,7 +592,13 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   if(b.dataset.tab==="poll" && D) renderPoll();
   if(b.dataset.tab==="diary" && D){ const list=diaryUnreadList(); if(list.length){ const ds=diaryEntries(); diaryIdx=Math.max(0,ds.findIndex(e=>diarySig(e)===diarySig(list[0]))); } renderDiary(); }
   renderProgramChangeNotice();
-  if(!progHandled) window.scrollTo({top:0,behavior:"smooth"});
+  if(!progHandled){
+    // Fülváltáskor nem a lap tetejére ugrunk: a fülek/tartalom elejéhez
+    // görgetünk, hogy a választott tartalom azonnal látszódjon.
+    const tabsEl=$("tabs");
+    const target=tabsEl?Math.max(0,tabsEl.getBoundingClientRect().top+window.scrollY-8):0;
+    if(Math.abs(window.scrollY-target)>24) window.scrollTo({top:target,behavior:"smooth"});
+  }
 });
 
 function speak(text, speaker){
