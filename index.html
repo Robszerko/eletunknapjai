@@ -1200,7 +1200,7 @@ function renderPeople(){
     html+=`<div class="card">${c.portraitUrl?`<img class="portrait" loading="lazy" decoding="async" width="92" height="92" src="${esc(c.portraitUrl)}" alt="${esc(c.name)} portréja">`:""}<h3 style="color:${colorOf(c.id)}">${esc(c.name)}</h3>
     <div class="meta">${c.age?c.age+" éves · ":""}${c.birthday?"született: "+esc(huDate(c.birthday)):""}${c.status&&c.status!=="active"?" · jelenleg távol":""}</div>
     <p>${esc(c.bio||"")}</p>${c.appearance?`<p><strong>Külseje:</strong> ${esc(c.appearance)}</p>`:""}${c.mood?`<p style="color:var(--muted)"><em>Hangulata: ${esc(c.mood)}</em></p>`:""}
-    <div class="presenceline">${presenceHtml(c.id)}${lifeSignOf(c.id)?`<span class="lifesign">· ${esc(lifeSignOf(c.id))}</span>`:""}</div>${Object.entries(c.traits||{}).map(([k,v])=>meter(TRAIT_LAB[k]||k,v)).join("")}${playlistHtml(c)}</div>`;
+    <div class="presenceline">${presenceHtml(c.id)}${lifeSignDisplayOf(c.id)?`<span class="lifesign">· ${esc(lifeSignDisplayOf(c.id))}</span>`:""}</div>${Object.entries(c.traits||{}).map(([k,v])=>meter(TRAIT_LAB[k]||k,v)).join("")}${playlistHtml(c)}</div>`;
   }
   html+=`</div>`;
   for(const r of (D.relationships||[])){
@@ -1706,22 +1706,147 @@ function progDative(idOrName){
   const v=n.toLowerCase().match(/[aáeéiíoóöőuúüű]/g)||[];
   return n+(("aáoóuú".includes(v[v.length-1]||""))?"nak":"nek");
 }
-// Tervezett / jövőbeli elem megjegyzése csak tervként szerepelhet, nem megtörtént tényként.
-function progPlanNote(note,isPlan){
-  let txt=progShortText(note).trim();
-  if(!txt) return "";
-  if(isPlan){
-    // Tervezett/jövőbeli tételnél csak szándék látszhat: a már megtörtént
-    // részlet (múlt idejű történés) sosem kerülhet ki előre, a változásnaplóban sem.
-    if(/könyv az ölében|ránézett a telefonjára/i.test(txt)) txt="A jegye megvan; könyvet visz magával az útra.";
-    else if(/munka közben halk lo-fi szól/i.test(txt)) txt="Halk lo-fi mellett tervez dolgozni.";
-    else if(/amiket magában együtt énekel/i.test(txt)) txt="Szövegközpontú dalokat tervez hallgatni.";
-    else if(/\b(ránézett|megnézte|megitta|megette|elindult|megérkezett|felszállt|leszállt|befejezte|elkészült|szól|énekel|ül|áll|nézi|olvassa)\b/i.test(txt)
-      && !/tervez|szándék|visz magával|megvan/i.test(txt))
-      txt="A program még csak terv; a részletek akkor derülnek ki, amikor megtörténik.";
-    if(!/^(terv|tervezett|tervezi|tervez)\b/i.test(txt)) return "Terv: "+txt;
+// A programjegyzet mindig az elem tényleges állapotához igazodik, akkor is,
+// ha az exportált jegyzet/statusReason még a korábbi (terv) állapotot őrzi:
+// tervezett = csak szándék, folyamatban = jelen idejű tényleges,
+// megvolt = visszatekintő tényleges, elmaradt/átcsúszott/törölt = ok.
+const PROG_VERBS={
+  "dolgozni":["dolgozik","dolgozott"],"hallgatni":["hallgat","hallgatott"],
+  "sétálni":["sétál","sétált"],"futni":["fut","futott"],"olvasni":["olvas","olvasott"],
+  "írni":["ír","írt"],"főzni":["főz","főzött"],"vásárolni":["vásárol","vásárolt"],
+  "utazni":["utazik","utazott"],"pihenni":["pihen","pihent"],"aludni":["alszik","aludt"],
+  "tanulni":["tanul","tanult"],"gyakorolni":["gyakorol","gyakorolt"],
+  "rajzolni":["rajzol","rajzolt"],"illusztrálni":["illusztrál","illusztrált"],
+  "csomagolni":["csomagol","csomagolt"],"takarítani":["takarít","takarított"],
+  "reggelizni":["reggelizik","reggelizett"],"ebédelni":["ebédel","ebédelt"],
+  "vacsorázni":["vacsorázik","vacsorázott"],"kávézni":["kávézik","kávézott"],
+  "találkozni":["találkozik","találkozott"],"megnézni":["megnéz","megnézte"],
+  "elmenni":["elmegy","elment"],"bemenni":["bemegy","bement"],
+  "hazamenni":["hazamegy","hazament"],"felkelni":["felkel","felkelt"],
+  "lefeküdni":["lefekszik","lefeküdt"],"zuhanyozni":["zuhanyzik","zuhanyozott"],
+  "készülődni":["készülődik","készülődött"],"várni":["vár","várt"],
+  "nézelődni":["nézelődik","nézelődött"],"zenélni":["zenél","zenélt"],
+  "énekelni":["énekel","énekelt"],"játszani":["játszik","játszott"],
+  "sakkot játszani":["sakkot játszik","sakkot játszott"],
+  "bevásárolni":["bevásárol","bevásárolt"],"meglátogatni":["meglátogat","meglátogatta"],
+  "elindulni":["elindul","elindult"],"megérkezni":["megérkezik","megérkezett"],
+  "felszállni":["felszáll","felszállt"],"leszállni":["leszáll","leszállt"],
+  "inni":["iszik","ivott"],"enni":["eszik","evett"],"ülni":["ül","ült"],
+  "állni":["áll","állt"],"nézni":["néz","nézett"],"készülni":["készül","készült"],
+  "rendet rakni":["rendet rak","rendet rakott"],"mosni":["mos","mosott"],
+  "vasalni":["vasal","vasalt"],"kertészkedni":["kertészkedik","kertészkedett"]};
+function progStripPlanDisclaimer(txt){
+  let t=String(txt||"").trim().replace(/^(terv|tervezett)\s*:\s*/i,"");
+  // A terv-figyelmeztetés önálló mondatként/záradékként sosem maradhat
+  // folyamatban lévő vagy megvolt elemen.
+  t=t.replace(/(^|[.;]\s*)(ez\s+)?még\s+csak\s+terv[^.;]*[.;]?\s*/gi,"$1")
+     .replace(/(^|[.;]\s*)a\s+program\s+még\s+csak\s+terv[^.;]*[.;]?\s*/gi,"$1")
+     .replace(/(^|[.;]\s*)a\s+részletek\s+akkor\s+derülnek\s+ki[^.;]*[.;]?\s*/gi,"$1")
+     .replace(/\bterv\s+szerint\b\s*/gi,"")
+     .replace(/\s{2,}/g," ").replace(/\s+([.;,])/g,"$1").trim()
+     .replace(/^[.;,]\s*/,"").trim();
+  return t;
+}
+function progHasPlanWording(txt){
+  return /\bterv(et|ez|ezett|ezi|ezni)?\b|tervez|szándék|szeretne\s+\S+ni\b|készül\s+\S+ni\b|\bfog\s+\S+ni\b|\bmajd\b[^.]*\S+ni\b/i.test(String(txt||""));
+}
+function progCapitalizeLike(sample,word){
+  return /^[A-ZÁÉÍÓÖŐÚÜŰ]/.test(sample)?word.charAt(0).toUpperCase()+word.slice(1):word;
+}
+function progActualizePlanText(txt,tense){
+  // tense: "present" (folyamatban) vagy "past" (megvolt)
+  let t=progStripPlanDisclaimer(txt);
+  if(!t) return "";
+  const idx=tense==="past"?1:0;
+  if(/halk\s+lo-fi/i.test(t)&&/(dolgoz|munka)/i.test(t))
+    return tense==="past"?"Halk lo-fi szólt mellette, dolgozott.":"Halk lo-fi szól mellette, dolgozik.";
+  if(/könyv\s+az\s+ölében|ránézett\s+a\s+telefonjára|telefonjára\s+pillantott/i.test(t))
+    return tense==="past"?"Könyv volt az ölében, néha a telefonjára pillantott."
+                          :"Könyv van az ölében, néha a telefonjára pillant.";
+  if(/szövegközpontú\s+dalok/i.test(t)&&/(hallgat|énekel)/i.test(t))
+    return tense==="past"?"Szövegközpontú dalokat hallgatott.":"Szövegközpontú dalokat hallgat.";
+  // „dalokat tervez hallgatni” / „tervez zenét hallgatni” / „szeretne sétálni” / „fog utazni”
+  let failed=false;
+  t=t.replace(/\b([a-záéíóöőúüű]+(?:kat|ket|ot|et|öt|at|t))\s+(?:tervez|tervezi|tervezett|szeretne|szándékozik|készül)\s+([a-záéíóöőúüű]+ni)\b/gi,
+    (m,obj,inf)=>{ const v=PROG_VERBS[inf.toLowerCase()]; if(!v){failed=true;return m;}
+      return obj+" "+v[idx]; });
+  t=t.replace(/\b(tervez|tervezi|tervezett|szeretne|szándékozik|készül|fog)\s+(?:majd\s+)?([a-záéíóöőúüű]+ni)\b/gi,
+    (m,aux,inf)=>{ const v=PROG_VERBS[inf.toLowerCase()]; if(!v){failed=true;return m;}
+      return progCapitalizeLike(aux,v[idx]); });
+  t=t.replace(/\bmajd\s+/gi,"");
+  if(failed||progHasPlanWording(t)){
+    // Amit nem lehet biztosan ténylegessé alakítani, azt inkább elrejtjük,
+    // mint hogy tervként mutassuk egy már zajló/megvolt programon.
+    const kept=t.split(/(?<=[.!?])\s+/).filter(x=>x&&!progHasPlanWording(x));
+    t=kept.join(" ").trim();
+    if(!t) return "";
   }
+  if(tense==="past"){
+    const pastMap=[["szól","szólt"],["dolgozik","dolgozott"],["ül","ült"],["áll","állt"],
+      ["néz","nézett"],["olvas","olvasott"],["ír","írt"],["sétál","sétált"],["fut","futott"],
+      ["vár","várt"],["pihen","pihent"],["alszik","aludt"],["eszik","evett"],["iszik","ivott"],
+      ["főz","főzött"],["vásárol","vásárolt"],["utazik","utazott"],["hallgat","hallgatott"],
+      ["pillant","pillantott"],["készülődik","készülődött"],["zuhanyzik","zuhanyozott"],
+      ["reggelizik","reggelizett"],["ebédel","ebédelt"],["vacsorázik","vacsorázott"],
+      ["kávézik","kávézott"],["rajzol","rajzolt"],["csomagol","csomagolt"],["van","volt"]];
+    for(const [a,b] of pastMap)
+      t=t.replace(new RegExp("(?<![a-záéíóöőúüű])"+a+"(?![a-záéíóöőúüű])","gi"),m=>progCapitalizeLike(m,b));
+  }
+  t=t.replace(/\s{2,}/g," ").trim();
+  if(t&&!/[.!?…]$/.test(t)) t+=".";
+  return t;
+}
+function progPlannedNoteText(note){
+  let txt=progStripPlanDisclaimer(progShortText(note).trim());
+  if(!txt) return "Még csak terv; a részletek akkor derülnek ki, amikor megtörténik.";
+  // Tervezett/jövőbeli tételnél csak szándék látszhat: a már megtörtént
+  // részlet (múlt/jelen idejű történés) sosem kerülhet ki előre.
+  if(/könyv\s+az\s+ölében|ránézett\s+a\s+telefonjára|telefonjára\s+pillantott|könyv\s+van\s+az\s+ölében/i.test(txt))
+    txt="A jegye megvan; könyvet visz magával az útra.";
+  else if(/halk\s+lo-fi/i.test(txt)&&/(dolgoz|munka|szól)/i.test(txt))
+    txt="Halk lo-fi mellett tervez dolgozni.";
+  else if(/szövegközpontú\s+dalok/i.test(txt))
+    txt="Szövegközpontú dalokat tervez hallgatni.";
+  else if(/(?<![a-záéíóöőúüű])(ránézett|megnézte|megitta|megette|elindult|megérkezett|felszállt|leszállt|befejezte|elkészült|szól|énekel|ül|áll|nézi|olvassa|dolgozik|sétál|fut|vár|pihen|alszik)(?![a-záéíóöőúüű])/i.test(txt)
+    && !/tervez|szándék|visz magával|megvan/i.test(txt))
+    txt="A részletek akkor derülnek ki, amikor megtörténik.";
+  if(!/^(terv|tervezett|tervezi|tervez|még\s+csak\s+terv)\b/i.test(txt)) return "Terv: "+txt;
   return txt;
+}
+function progNoteForStatus(note,status){
+  const txt=progShortText(note||"").trim();
+  if(!txt) return "";
+  const st=String(status||"planned").toLowerCase();
+  if(st==="planned"||st==="shifted") return progPlannedNoteText(txt);
+  if(st==="missed"||st==="cancelled"||st==="canceled"){
+    // Elmaradt/törölt elemnél csak az ok látszhat; terv- vagy
+    // megtörténtnek szóló jegyzet nem maradhat rajta.
+    const clean=progStripPlanDisclaimer(txt);
+    if(!clean||progHasPlanWording(clean)) return "";
+    return /(miatt|elmaradt|töröl|lemond|nem\s+sikerült|késés|beteg|rosszul|akadály|közbejött|nem\s+indult|nem\s+volt)/i.test(clean)?clean:"";
+  }
+  if(st==="done") return progActualizePlanText(txt,"past");
+  // current és minden más, már zajló állapot: jelen idejű tényleges.
+  return progActualizePlanText(txt,"present");
+}
+function progReasonForStatus(reason,status){
+  const txt=progShortText(reason||"").trim();
+  if(!txt) return "";
+  const st=String(status||"planned").toLowerCase();
+  const clean=progStripPlanDisclaimer(txt);
+  if(!clean) return ""; // puszta „még csak terv” sosem ok
+  if(st==="current"||st==="done"){
+    // Terv-figyelmeztetés nem maradhat; érdemi tényleges ok (pl. késés,
+    // „tervezett időre befejeződött”) igen.
+    if(/még\s+csak\s+terv|szándékot\s+mutat|nem\s+megtörtént/i.test(txt)) return "";
+    if(progHasPlanWording(clean)
+       && !/(befejeződött|véget\s+ért|megvolt|elindult|megérkezett|késés|miatt)/i.test(clean)) return "";
+    return clean;
+  }
+  return clean;
+}
+function progPlanNote(note,isPlan){
+  return progNoteForStatus(note,isPlan?"planned":"current");
 }
 function progIsPlanStatus(st){ return st==="planned"||st==="shifted"; }
 // Az állapot az idővel együtt él, budapesti idő szerint, percre pontosan:
@@ -1968,33 +2093,259 @@ function exportedPresence(cid){
   if(!row||!row.state) return null;
   const map={online:"online",typing:"typing",away:"away",busy:"away",offline:"offline",sleeping:"sleeping",sleep:"sleeping"};
   const state=map[String(row.state).toLowerCase()]; if(!state) return null;
-  const seen=row.lastSeenClock?String(row.lastSeenClock).slice(0,5):"";
-  return {state,lastSeen:seen,note:progShortText(row.note||""),activity:progShortText(row.activity||"")};
+  const seen=presSeenOf(row);
+  return {state,lastSeen:seen?progClock(seen.mins):"",seen,
+    note:progShortText(row.note||""),activity:progShortText(row.activity||"")};
+}
+/* ---- Jelenlét-származtatás ----
+   Az exportált jelenlét lemaradhat (pl. az utolsó üzenetnél ragad, miközben
+   az életjel már telefonra pillantást mutat). Ezért az „utoljára látták”
+   olvasói oldalon is származik, budapesti időben, sosem jövőbeli:
+   max(utolsó üzenet, mai telefon/chat életjel, exportált lastSeen,
+   programból származó alkalmi ránézés). Telefonra alkalmas ébrenléti
+   programban (vonat/utazás, otthon, szünet, várakozás, séta stb.)
+   determinisztikusan, kb. 20–45 percenként ránéznek a chatre — az állapot
+   közben maradhat „elfoglalt”, online-t nem állítunk folyamatosan.
+   90 percnél régebbi ébrenléti lastSeen csak látható okkal maradhat
+   (alszik, zuhany, értekezlet/tanítás, nincs térerő, lemerült telefon);
+   éjjel az alvás a kivétel. Friss exportot ez sosem ront vissza. */
+function presMins(clock){
+  const m=progMins(clock);
+  return (m!==null&&m>=0&&m<1440)?m:null;
+}
+function presSeenOf(row){
+  if(!row) return null;
+  const now=bpNow();
+  const iso=row.lastSeenAtIso||row.lastSeenAt||row.seenAtIso||"";
+  if(iso&&/T/.test(String(iso))){
+    const d=new Date(iso);
+    if(!isNaN(d)){
+      const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Budapest",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(d);
+      const o={}; for(const x of parts) o[x.type]=x.value;
+      const date=`${o.year}-${o.month}-${o.day}`;
+      return {mins:(Number(o.hour)%24)*60+Number(o.minute),today:date===now.date,date};
+    }
+  }
+  const mins=presMins(row.lastSeenClock||row.lastSeen||row.seenClock||row.clock||"");
+  if(mins===null) return null;
+  const date=String(row.lastSeenDate||row.seenDate||row.date||"").slice(0,10);
+  return {mins,today:!date||date===now.date,date:date||now.date};
+}
+function presHash(str){
+  let h=2166136261;
+  for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619); }
+  return h>>>0;
+}
+function presPhoneImplied(text){
+  const t=String(text||"").toLowerCase();
+  if(/telefon\s+nélkül|telefonja\s+csendben|telefon.*(kikapcsol|lemerült)|nincs\s+térerő|telefonja\s+a\s+zsebében/.test(t)) return false;
+  return /telefon|chat|üzenet|online|görget|ránéz|pillant/.test(t);
+}
+function presHardReason(text){
+  const t=String(text||"").toLowerCase();
+  if(/nincs\s+térerő|térerő\s+nélkül/.test(t)) return "nincs térerő";
+  if(/telefon.*lemerült|lemerült.*telefon/.test(t)) return "a telefonja lemerült";
+  if(/telefon.*kikapcsol|kikapcsolt\s+telefon/.test(t)) return "a telefonja kikapcsolva";
+  if(/zuhany|fürd/.test(t)) return "zuhanyzik";
+  if(/értekezlet/.test(t)) return "értekezleten van, telefon nélkül";
+  if(/tanít|tanóra|előadást\s+tart/.test(t)) return "tanít, telefon nélkül";
+  if(/alszik|alvás|szundít|éjszakai\s+pihenés/.test(t)) return "alszik";
+  if(/orvos|fogorvos|vizsgálat/.test(t)) return "orvosnál van, telefon nélkül";
+  if(/mozi|színház|koncert|templom|mise/.test(t)) return "telefon nélkül van";
+  if(/telefon\s+nélkül/.test(t)) return "telefon nélkül van";
+  return "";
+}
+function presConnectivityReason(text){
+  const r=presHardReason(text);
+  return /térerő|lemerült|kikapcsolva/.test(r)?r:"";
+}
+function presClassify(text){
+  const t=String(text||"").toLowerCase();
+  const hard=presHardReason(t);
+  if(hard) return {kind:"hard",reason:hard};
+  if(/vonat|utaz|pályaudvar|villamos|busz|metró|várakoz|szünet|séta|sétál|pihenés|kávé|ébredés|otthon/.test(t)
+     && !/otthoni\s+munka|munka\s+otthon/.test(t))
+    return {kind:"phone",reason:""};
+  if(/munka|dolgoz|illusztr|rajzasztal|levéltár|sakk|ebéd|vacsora|reggeli|bevásárl|piac|bolt|család|édesany|szülő|vendég|főz|takarít|csomagol|olvas|könyv|naplóír|futás|edzés|jóga|tanul/.test(t))
+    return {kind:"soft",reason:""};
+  return {kind:"phone",reason:""};
+}
+function presSegments(cid,now){
+  const entries=((D&&D.schedules)||[])
+    .filter(e=>e&&e.characterId===cid&&e.date===now.date
+      &&e.status!=="cancelled"&&e.status!=="canceled"&&e.status!=="missed"
+      &&presMins(e.startTime)!==null)
+    .sort((a,b)=>presMins(a.startTime)-presMins(b.startTime));
+  const segs=[]; let cursor=0;
+  const night=(a,b)=>a<390||a>=1410; // 06:30 előtt / 23:30 után
+  for(const e of entries){
+    const st=presMins(e.startTime);
+    let en=presMins(e.endTime);
+    if(en===null||en<=st) en=Math.min(1439,st+60);
+    if(st>=now.mins) break;
+    if(st>cursor){
+      const gEnd=Math.min(st,now.mins);
+      // Rés két program között: ébrenlétben otthon/várakozás jellegű,
+      // éjjel alvás. A rést a 06:30-as ébredésnél kettévágjuk.
+      let g=cursor;
+      while(g<gEnd){
+        const cut=(g<390&&gEnd>390)?390:gEnd;
+        segs.push(night(g,cut)
+          ?{start:g,end:cut,kind:"hard",reason:"alszik",entry:null}
+          :{start:g,end:cut,kind:"phone",reason:"",entry:null});
+        g=cut;
+      }
+    }
+    const segStart=Math.max(st,cursor), segEnd=Math.min(en,now.mins);
+    if(segEnd>segStart){
+      const cls=presClassify((e.title||"")+" "+(e.place||"")+" "+(e.note||""));
+      segs.push({start:segStart,end:segEnd,kind:cls.kind,reason:cls.reason,entry:e});
+    }
+    cursor=Math.max(cursor,Math.min(en,now.mins));
+    if(cursor>=now.mins) break;
+  }
+  if(cursor<now.mins){
+    let g=cursor;
+    while(g<now.mins){
+      const cut=(g<390&&now.mins>390)?390:now.mins;
+      segs.push(night(g,cut)
+        ?{start:g,end:cut,kind:"hard",reason:"alszik",entry:null}
+        :{start:g,end:cut,kind:"phone",reason:"",entry:null});
+      g=cut;
+    }
+  }
+  return segs;
+}
+function presDerivedLastSeen(cid,now,realToday,capMins){
+  let last=realToday.length?Math.max(...realToday):-1;
+  const segs=presSegments(cid,now);
+  let prevKind="";
+  for(const seg of segs){
+    if(seg.kind==="hard"){
+      // Kemény blokk előtt még egyszer ránéz, ha előtte ébren, telefonközelben volt.
+      if(prevKind&&prevKind!=="hard"&&seg.start>390&&seg.start<=now.mins&&last<seg.start-15){
+        const cand=seg.start-(2+presHash(cid+now.date+seg.start+"pre")%6);
+        if(cand>last&&cand<=now.mins) last=cand;
+      }
+      prevKind="hard"; continue;
+    }
+    let t;
+    if(last<seg.start){
+      // Megérkezés/letelepedés után néhány perccel ránéz a chatre.
+      t=seg.start+3+(presHash(cid+now.date+seg.start+"first")%12);
+      if(t>now.mins){ prevKind=seg.kind; continue; }
+      if(t>last) last=t;
+    }else t=last;
+    let guard=0;
+    while(guard++<80){
+      const soft=seg.kind==="soft";
+      const step=(soft?30:21)+(presHash(cid+now.date+t+"step")%(soft?19:25)); // soft 30–48, phone 21–45 perc
+      const next=t+step;
+      if(next>now.mins||next>=seg.end) break;
+      last=next; t=next;
+    }
+    prevKind=seg.kind;
+  }
+  if(capMins!==null&&capMins!==undefined&&last>capMins)
+    last=Math.max(capMins,realToday.length?Math.max(...realToday.filter(m=>m<=capMins),-1):-1);
+  return last>=0?last:null;
+}
+function presLifeSignsToday(cid,now){
+  return ((D&&Array.isArray(D.lifeSigns))?D.lifeSigns:[])
+    .filter(x=>x&&(x.characterId===cid||x.id===cid))
+    .map(x=>({seen:presSeenOf(x),text:progShortText(x.text||"")}))
+    .filter(x=>x.seen&&x.seen.today&&x.seen.mins<=now.mins)
+    .sort((a,b)=>a.seen.mins-b.seen.mins);
+}
+function presPresentActivity(cid,exp,cur,sign,reason){
+  let raw=exp?exp.activity:"";
+  // Órákkal korábbi életjelhez tartozó exportált tevékenység nem „most”.
+  const signs=presLifeSignsToday(cid,bpNow());
+  if(raw&&signs.length&&bpNow().mins-signs[signs.length-1].seen.mins>75
+     &&raw.toLowerCase()===signs[signs.length-1].text.toLowerCase()) raw="";
+  // A vonat/pályaudvar csak akkor él, ha a mai program is azt mondja
+  // (vagy nincs program, és az export/életjel mondja) — lemaradt export
+  // nem tarthatja vonaton délután is.
+  const hay=(cur?((cur.title||"")+" "+(cur.place||"")):(raw+" "+(sign||""))).toLowerCase();
+  const conn=exp?presConnectivityReason((exp.note||"")+" "+raw):"";
+  if(reason&&/zuhany|értekezlet|tanít|alszik|orvos/.test(reason)) return reason;
+  if(/vonat/.test(hay)){
+    let base="a vonaton ül, néha a telefonjára pillant";
+    if(cur){ const st=presMins(cur.startTime),en=presMins(cur.endTime),now=bpNow();
+      if(st!==null&&en!==null&&en>st&&(now.mins-st)/(en-st)>.85)
+        base="a vonaton ül, hamarosan megérkezik"; }
+    return conn?base.replace(/, néha a telefonjára pillant$/,"")+", "+conn:base;
+  }
+  if(/pályaudvar|peron/.test(hay)&&/vár|várakoz|vonat/.test(hay))
+    return conn?"a pályaudvaron vár, "+conn:"a pályaudvaron vár, néha a telefonjára pillant";
+  if(conn) return conn;
+  const pastAwkward=/pillantott|ránézett|megnézte|felszállt|elindult|megérkezett|leült|megitta|megette|befejezte|elkezdte|felkelt|lefeküdt|tartott|nyújtózott|dolgozott|sétált|olvasott|pihent|aludt|evett|ivott/;
+  if(cur) return doingNowText(cid); // a mai program a friss forrás, nem a lemaradt export
+  if(raw&&!/programok között|két program között/i.test(raw)&&!pastAwkward.test(raw.toLowerCase())){
+    const cleaned=progNoteForStatus(raw,"current").replace(/\.$/,"");
+    if(cleaned&&cleaned.length>2&&!/^éppen\s+(utazik|dolgozik|pihen)$/i.test(cleaned)) return cleaned;
+  }
+  return doingNowText(cid);
 }
 function presenceOf(cid){
-  const now=bpNow(), last=lastMessageOf(cid);
-  const lastSeen=last?last.clock:"";
-  const recent=last&&last.date===now.date&&progMins(last.clock)!==null&&now.mins-progMins(last.clock)<=30&&now.mins>=progMins(last.clock);
-  const short=progShortName(cid);
-  if(typingSpeakerName&&typingSpeakerName===short) return {state:"typing",label:"éppen ír…",lastSeen};
-  const liveEp=((D&&D.episodes)||[]).find(ep=>ep&&(ep.live||ep.typingSpeaker));
-  if(liveEp&&liveEp.typingSpeaker===cid) return {state:"typing",label:"éppen ír…",lastSeen};
-  const exp=exportedPresence(cid);
-  if(exp){
-    const labels={online:"online",typing:"éppen ír…",away:"elfoglalt",offline:"nem elérhető",sleeping:"alszik"};
-    return {state:exp.state,label:labels[exp.state],lastSeen:exp.lastSeen||lastSeen,note:exp.note,activity:exp.activity};
-  }
-  if(now.mins>=23*60+30||now.mins<6*60+30){
-    if(recent) return {state:"online",label:"online",lastSeen};
-    return {state:"sleeping",label:"alszik",lastSeen};
-  }
+  const now=bpNow(), last=lastMessageOf(cid), exp=exportedPresence(cid);
+  const realToday=[];
+  if(last&&last.date===now.date){ const m=presMins(last.clock); if(m!==null&&m<=now.mins) realToday.push(m); }
+  for(const s of presLifeSignsToday(cid,now))
+    if(presPhoneImplied(s.text)) realToday.push(s.seen.mins);
+  if(exp&&exp.seen&&exp.seen.today&&exp.seen.mins<=now.mins) realToday.push(exp.seen.mins);
+  const segs=presSegments(cid,now);
+  const curSeg=segs.length?segs[segs.length-1]:null;
   const cur=currentEntryOf(cid);
-  const hay=cur?((cur.title||"")+" "+(cur.place||"")).toLowerCase():"";
-  const busy=/zuhany|futás|munka|egyeztetés|értekezlet|tanít|levéltár|sakk|bevásárlás|piac|ebéd|vacsora|szülő|édesany|anya|séta|vonat|utaz|pályaudvar|naplóírás|lefekvés|alszik|templom|orvos/.test(hay);
-  if(recent&&!busy) return {state:"online",label:"online",lastSeen};
-  if(cur&&busy) return {state:"away",label:"elfoglalt",lastSeen};
-  if(now.mins>=22*60+30) return {state:"away",label:"elfoglalt",lastSeen};
-  return {state:"online",label:"online",lastSeen};
+  const connReason=exp?presConnectivityReason((exp.note||"")+" "+(exp.activity||"")):"";
+  // Kifejezett térerő-/lemerülés-jelzésnél nem találunk ki ránézéseket:
+  // a lastSeen az exportált/valós pontnál marad, az ok látható lesz.
+  const cap=connReason?((exp&&exp.seen&&exp.seen.today&&exp.seen.mins<=now.mins)
+    ?exp.seen.mins:(realToday.length?Math.max(...realToday):null)):null;
+  let lastSeenMins=presDerivedLastSeen(cid,now,realToday,cap);
+  let lastSeenToday=lastSeenMins!==null;
+  if(lastSeenMins===null){
+    if(exp&&exp.seen){ lastSeenMins=exp.seen.mins; lastSeenToday=exp.seen.today; }
+    else if(last){ lastSeenMins=presMins(last.clock); lastSeenToday=last.date===now.date; }
+  }
+  const lastSeen=lastSeenMins!==null&&lastSeenMins!==undefined?progClock(lastSeenMins):"";
+  const age=(lastSeenToday&&lastSeenMins!==null&&lastSeenMins<=now.mins)
+    ?now.mins-lastSeenMins:null;
+  const sign=lifeSignOf(cid);
+  let reason=connReason||(curSeg&&curSeg.kind==="hard"?curSeg.reason:"");
+  const nightNow=now.mins>=1410||now.mins<390;
+  if(nightNow&&!reason) reason="alszik";
+  if(exp&&exp.state==="sleeping"&&!cur&&!reason) reason="alszik";
+  const activity=presPresentActivity(cid,exp,cur,sign,reason);
+  let note=exp?progNoteForStatus(exp.note,"current").replace(/\.$/,""):"";
+  // Fölösleges, a tevékenységgel azonos állapotjegyzet nem ismétlődik.
+  if(/^(programon van|elfoglalt|éppen programon van)$/i.test(note)) note="";
+  if(/^éppen\s+utazik$/i.test(note)&&!/vonat|utaz|pályaudvar/.test(activity)) note="";
+  if(/^éppen\s+dolgozik$/i.test(note)&&!/dolgoz|munka|rajzasztal|levéltár/.test(activity)) note="";
+  if(note&&(/^(éppen\s+)?utazik$/i.test(note)&&/vonat|utaz/.test(activity)
+    ||/^(éppen\s+)?dolgozik$/i.test(note)&&/dolgoz/.test(activity)
+    ||activity.toLowerCase().includes(note.toLowerCase()))) note="";
+  const labels={online:"online",typing:"éppen ír…",away:"elfoglalt",offline:"nem elérhető",sleeping:"alszik"};
+  const short=progShortName(cid);
+  const typing=(typingSpeakerName&&typingSpeakerName===short)
+    ||(((D&&D.episodes)||[]).some(ep=>ep&&ep.typingSpeaker===cid));
+  let state;
+  if(typing) state="typing";
+  else if(nightNow&&!(age!==null&&age<=30)&&!(curSeg&&curSeg.kind!=="hard"&&cur))
+    state="sleeping";
+  else if(reason==="alszik"&&((curSeg&&curSeg.kind==="hard")||nightNow||(exp&&exp.state==="sleeping"&&!cur)))
+    state="sleeping";
+  else if(connReason) state=(exp&&exp.state==="offline")?"offline":"away";
+  else if(curSeg&&curSeg.kind==="hard") state="away";
+  else if(exp&&exp.state!=="sleeping"&&exp.state!=="offline") state=exp.state;
+  else if(exp&&exp.state==="offline"&&age!==null&&age>90) state="offline";
+  else if(curSeg&&curSeg.kind==="soft") state="away";
+  else if(age!==null&&age<=12&&curSeg&&curSeg.kind==="phone"
+      &&!/vonat|utaz|pályaudvar/.test(((cur?cur.title:"")+" "+activity).toLowerCase()))
+    state="online";
+  else state="away";
+  if(state==="online"&&age!==null&&age>30) state="away"; // online nem ragadhat órákra
+  return {state,label:labels[state],lastSeen,lastSeenMins,age,note,activity,reason};
 }
 function gapContextOf(cid){
   const now=bpNow();
@@ -2023,14 +2374,45 @@ function gapDoingText(cid){
 }
 function doingNowText(cid){
   const cur=currentEntryOf(cid), sign=lifeSignOf(cid);
-  if(cur){
-    const title=progShortText(cur.title||"");
-    const place=progShortText(cur.place||"");
-    const base=place?`${title} (${place})`:title;
-    return sign&&!/^éppen:/i.test(sign)?`${base} — ${sign}`:base;
-  }
   const now=bpNow();
-  if(now.mins>=23*60+30||now.mins<6*60+30) return "alszik";
+  if(now.mins>=1410||now.mins<390){
+    if(!cur||presClassify((cur.title||"")+" "+(cur.place||"")).kind==="hard") return "alszik";
+  }
+  if(cur){
+    const hay=((cur.title||"")+" "+(cur.place||"")).toLowerCase();
+    const hard=presHardReason(hay);
+    if(hard&&/zuhany|értekezlet|tanít|alszik|orvos/.test(hard)) return hard;
+    if(/vonat/.test(hay)) return "a vonaton ül, néha a telefonjára pillant";
+    if(/pályaudvar|peron/.test(hay)) return "a pályaudvaron vár, néha a telefonjára pillant";
+    if(/séta|sétál/.test(hay)) return "sétál, néha a telefonjára pillant";
+    if(/várakoz|szünet/.test(hay)) return "várakozik, néha a telefonjára néz";
+    if(/illusztr|rajzasztal/.test(hay)) return /lo-fi/.test((cur.note||"").toLowerCase())
+      ?"a rajzasztalnál dolgozik, halk lo-fi szól mellette":"a rajzasztalnál dolgozik";
+    if(/levéltár/.test(hay)) return "a levéltárban dolgozik";
+    if(/munka|dolgoz|egyeztetés/.test(hay)) return "dolgozik";
+    if(/bevásárl|piac|bolt/.test(hay)) return "bevásárol, néha a telefonjára pillant";
+    if(/futás|fut/.test(hay)) return "fut, a telefonja a zsebében";
+    if(/érkezés|megérkez/.test(hay)) return "éppen megérkezik";
+    if(/kipakol/.test(hay)) return "kipakol, közben pihen";
+    if(/vacsora\s+előkészít|előkészít.*vacsora/.test(hay)) return "vacsorát készít elő";
+    if(/ebéd\s+előkészít|előkészít.*ebéd/.test(hay)) return "ebédet készít elő";
+    if(/ebéd/.test(hay)) return "ebédel";
+    if(/vacsora/.test(hay)) return "vacsorázik";
+    if(/reggeli/.test(hay)) return "reggelizik";
+    if(/csomagol/.test(hay)) return "ajándékot csomagol";
+    if(/naplóír/.test(hay)) return "naplót ír, csendben";
+    if(/olvas|könyv|zene|pihen/.test(hay)) return "csendben pihen";
+    if(/otthon/.test(hay)) return "otthon van, néha a telefonjára pillant";
+    if(sign&&!/pillantott|ránézett|tartott|nyújtózott|dolgozott|sétált|megérkezett|elindult/.test(sign.toLowerCase())){
+      const cleaned=progNoteForStatus(sign,"current").replace(/\.$/,"");
+      // Az életjel jelen idejű alakja önmagában is életszerű „most:” szöveg;
+      // a programcím + múlt idejű életjel párosítását kerüljük.
+      if(cleaned&&!/^éppen:/i.test(cleaned)) return cleaned.charAt(0).toLowerCase()+cleaned.slice(1);
+    }
+    const title=progShortText(cur.title||""), place=progShortText(cur.place||"");
+    const base=place?`${title} (${place})`:title;
+    return progNoteForStatus(base,"current").replace(/\.$/,"")||base;
+  }
   return gapDoingText(cid);
 }
 function presenceText(cid){
@@ -2038,8 +2420,13 @@ function presenceText(cid){
   let t=p.label;
   if(p.lastSeen) t+=` · utoljára látták ${p.lastSeen}`;
   if(p.note) t+=" · "+p.note;
-  const act=(p.activity&&!/programok között|két program között/i.test(p.activity))?p.activity:doingNowText(cid);
-  t+=` · most: ${act}`;
+  // Régi ébrenléti lastSeen csak látható okkal: ha az ok még nem szerepel
+  // a jegyzetben/tevékenységben, külön is kiírjuk.
+  const awake=!(bpNow().mins>=1410||bpNow().mins<390);
+  if(p.reason&&p.age!==null&&p.age>90&&awake
+     &&!(p.note+" "+p.activity).toLowerCase().includes(p.reason.toLowerCase().split(",")[0]))
+    t+=" · "+p.reason;
+  t+=` · most: ${p.activity}`;
   return t;
 }
 function presenceHtml(cid){
@@ -2095,6 +2482,26 @@ function lifeSignOf(cid){
     if(bpWeather.sunset&&progMins(bpWeather.sunset)!==null&&now.mins>progMins(bpWeather.sunset)) sign+=", már sötétben";
   }
   return sign;
+}
+
+function lifeSignDisplayOf(cid){
+  const sign=lifeSignOf(cid);
+  if(!sign) return "";
+  const now=bpNow(), signs=presLifeSignsToday(cid,now);
+  if(signs.length&&now.mins-signs[signs.length-1].seen.mins>75) return ""; // régi életjel nem „most”
+  let cleaned=progNoteForStatus(sign,"current").replace(/\.$/,"");
+  cleaned=cleaned.replace(/szünetet tartott/i,"szünetet tart")
+    .replace(/nyújtózott/i,"nyújtózik").replace(/tartott/i,"tart");
+  if(!cleaned) return "";
+  const act=presenceOf(cid).activity.toLowerCase();
+  const low=cleaned.toLowerCase();
+  if(act.includes(low)||low.includes(act)) return "";
+  // A jelenlét „most:” része már tartalmazza a telefonra pillantást /
+  // vonatozást; az életjelet nem ismételjük meg mellette.
+  if(/telefon/.test(low)&&/telefon/.test(act)) return "";
+  if(/vonat/.test(low)&&/vonat/.test(act)) return "";
+  if(/alszik/.test(low)&&/alszik/.test(act)) return "";
+  return cleaned;
 }
 function progNotifyChanges(){
   return ((D&&Array.isArray(D.scheduleChanges))?D.scheduleChanges:[])
@@ -2215,13 +2622,23 @@ function progChangeCardHtml(change,item){
     let before=progShortText(ch.before??"—").trim()||"—";
     let after=progShortText(ch.after??"—").trim()||"—";
     if(ch.field==="note"){
-      before=progPlanNote(before,!!(item.before&&progIsPlanStatus(item.before.status)))||before;
-      after=progPlanNote(after,!!(item.after&&progIsPlanStatus(item.after.status)))||after;
+      // „Előtte” a korábbi tervként, „utána” a mai effektív állapot szerint:
+      // zajló/megvolt elemre tervszöveg így a változáskártyán sem marad.
+      before=progNoteForStatus(before,(item.before&&item.before.status)||"planned")||before;
+      const snap=item.after||{};
+      const snapDate=String(snap.date||item.date||change.date||"").slice(0,10);
+      const today=bpNow().date;
+      let afterStatus=snap.status||"planned";
+      if(snapDate&&snapDate<today&&progIsPlanStatus(afterStatus)) afterStatus="done";
+      else if(snapDate===today) afterStatus=progEffectiveStatus(Object.assign({},snap,{date:snapDate}),snapDate,bpNow());
+      else if(snapDate&&snapDate>today&&progIsPlanStatus(afterStatus)) afterStatus="planned";
+      after=progNoteForStatus(after,afterStatus)||after;
     }
     if(ch.field==="status"){ before=PROG_STATUS[before]||before; after=PROG_STATUS[after]||after; }
     return `<div class="pchange-row"><span class="pchange-label">${esc(progShortText(ch.label||ch.field||"Változás"))}:</span> <span class="pchange-before">${esc(before)}</span> <span class="pchange-arrow" aria-hidden="true">→</span> <span class="pchange-after">${esc(after)}</span></div>`;
   }).join("");
-  const reason=progShortText(item.reason||change.reason||"").trim();
+  const reasonRaw=progShortText(item.reason||change.reason||"").trim();
+  const reason=progStripPlanDisclaimer(reasonRaw)?reasonRaw:"";
   const reasonDup=!!reason&&(Array.isArray(item.changes)?item.changes:[]).some(ch=>progShortText(ch.after||"").trim()===reason);
   const tag=item.cascade?'<span class="pchange-tag cascade">Menetrend hozzáigazítva</span>'
     :item.kind==="created"?'<span class="pchange-tag">Új elem</span>'
@@ -2244,7 +2661,7 @@ function progChangeSummaryHtml(changes,sel,entryIds){
     const when=[c.changedDate&&c.changedDate!==sel?huDate(c.changedDate):"",c.changedClock?String(c.changedClock).slice(0,5):""].filter(Boolean).join(" · ");
     const futureNote=c.date&&c.date>today?` · ${esc(huDate(c.date))} (tervezett nap)`:"";
     html+=`<div class="progchange-summary"><h3>${esc(progChangeTitle(c))}</h3>${when||futureNote?`<div class="progchange-when">${esc(when)}${futureNote}</div>`:""}`;
-    if(c.reason) html+=`<div class="progchange-reason2">Ok: ${esc(progShortText(c.reason))}</div>`;
+    if(c.reason&&progStripPlanDisclaimer(c.reason)) html+=`<div class="progchange-reason2">Ok: ${esc(progShortText(c.reason))}</div>`;
     const group=(list,label,cls)=>{
       if(!list.length) return "";
       const chips=list.slice(0,6).map(i=>{
@@ -2291,7 +2708,7 @@ function renderProgram(){
   const unreadIds=progUnreadChanges().map(c=>c.id).join(",");
   const sig=sel+"|"+(sel===today?now.mins:"")+"|"+JSON.stringify(entries)
     +"|"+(D?JSON.stringify((D.characters||[]).map(c=>c.id+c.name+(c.portraitUrl?c.portraitUrl.length:0))):"")
-    +"|"+bpWeatherText()+"|"+bpExtrasHtml()+"|"+["reka","marcell"].map(id=>presenceText(id)+lifeSignOf(id)).join("|")+"|"+JSON.stringify(highlighted)+"|"+unreadIds+"|"+[...progHighlightIds].sort((a,b)=>a-b).join(",");
+    +"|"+bpWeatherText()+"|"+bpExtrasHtml()+"|"+["reka","marcell"].map(id=>presenceText(id)+lifeSignDisplayOf(id)).join("|")+"|"+JSON.stringify(highlighted)+"|"+unreadIds+"|"+[...progHighlightIds].sort((a,b)=>a-b).join(",");
   if(sig===programSig && box.innerHTML) return; // változatlanul nincs DOM-újraépítés, nincs ugrás
   programSig=sig;
   const isToday=sel===today;
@@ -2343,7 +2760,7 @@ function renderProgram(){
       const portrait=ch&&ch.portraitUrl
         ?`<img class="pportrait" loading="lazy" decoding="async" width="40" height="40" src="${esc(ch.portraitUrl)}" alt="${esc(shortName)} portréja">`
         :`<span class="pportrait pportrait-fallback" style="background:${esc(colorOf(cid))}" aria-hidden="true">${esc(shortName.slice(0,1))}</span>`;
-      html+=`<div class="progcol"><h3>${portrait}<span style="color:${esc(colorOf(cid))}">${esc(shortName)}</span></h3>${isToday?`<div class="presenceline">${presenceHtml(cid)}${lifeSignOf(cid)?`<span class="lifesign">· ${esc(lifeSignOf(cid))}</span>`:""}</div>`:""}<ul class="proglist">`;
+      html+=`<div class="progcol"><h3>${portrait}<span style="color:${esc(colorOf(cid))}">${esc(shortName)}</span></h3>${isToday?`<div class="presenceline">${presenceHtml(cid)}${lifeSignDisplayOf(cid)?`<span class="lifesign">· ${esc(lifeSignDisplayOf(cid))}</span>`:""}</div>`:""}<ul class="proglist">`;
       const nowMarker=`<li class="prognow" aria-label="Most ${progClock(now.mins)}"><span class="prognow-pill">Most ${progClock(now.mins)}</span><span class="prognow-rule" aria-hidden="true"></span></li>`;
       let markerDone=false;
       for(const e of mine){
@@ -2365,8 +2782,12 @@ function renderProgram(){
           claim=`<div class="pclaim">Mást mondott${to?" "+esc(to):""}${said?": „"+esc(said)+"”":""}.${actual?" Valójában: "+esc(actual)+".":""}</div>`;
         }
         const startMins=progMins(e.startTime);
-        const isPlan=progIsPlanStatus(effStatus)||(isToday&&startMins!==null&&startMins>now.mins);
-        const note=progPlanNote(e.note||"",isPlan);
+        // A jegyzet az effektív (idő szerinti) állapothoz igazodik akkor is,
+        // ha az exportált státusz/jegyzet még tervként ragadt.
+        const noteStatus=(isToday&&startMins!==null&&startMins>now.mins&&effStatus!=="missed"&&effStatus!=="cancelled"&&effStatus!=="canceled")
+          ?"planned":effStatus;
+        const note=progNoteForStatus(e.note||"",noteStatus);
+        const statusReason=progReasonForStatus(e.statusReason||"",noteStatus);
         const changed=changeMap.get(Number(e.id))||[];
         const changeCards=changed.map(x=>progChangeCardHtml(x.change,x.item)).join("");
         html+=`<li class="progitem st-${esc(effStatus)}${e.id===nowId?" is-now":""}${e.id===nextId?" is-next":""}${changed.length?" is-changed":""}" data-entry-id="${esc(e.id)}">
@@ -2375,7 +2796,7 @@ function renderProgram(){
             <div class="ptitle">${esc(progShortText(e.title||""))}<span class="pill ${pillCls}">${esc(st)}</span>${e.id===nowId?'<span class="nowtag">Most</span>':""}${e.id===nextId?'<span class="nexttag">Következik</span>':""}</div>
             ${e.place?`<div class="pmeta">📍 ${esc(progShortText(e.place))}${/pályaudvar|állomás|tér|utca|út|körút|piac|belváros|duna-part/i.test(e.place)?` · <a href="https://www.openstreetmap.org/search?query=${encodeURIComponent(progShortText(e.place)+" Budapest")}" target="_blank" rel="noopener">térkép</a>`:""}</div>`:""}
             ${note?`<div class="pmeta">${esc(note)}</div>`:""}
-            ${e.statusReason?`<div class="preason">Ok: ${esc(progShortText(e.statusReason))}</div>`:""}
+            ${statusReason?`<div class="preason">Ok: ${esc(statusReason)}</div>`:""}
             ${claim}
             ${changeCards}
           </div>
@@ -2540,7 +2961,10 @@ fetchBpExtras(); setInterval(fetchBpExtras,30*60000);
 setInterval(()=>{ if(!D) return; const y=window.scrollY;
   renderProgramChangeNotice(); renderLiveNotice(); renderNext();
   if(!$("tab-program").classList.contains("hidden")) renderProgram();
-  if(!$("tab-people").classList.contains("hidden")) renderPeople();
+  if(!$("tab-people").classList.contains("hidden")){
+    const psig=["reka","marcell"].map(id=>presenceText(id)+lifeSignDisplayOf(id)).join("|");
+    if(psig!==window.__peoplePresenceSig){ window.__peoplePresenceSig=psig; renderPeople(); }
+  }
   if(!$("tab-poll").classList.contains("hidden")) renderPoll();
   if(Math.abs(window.scrollY-y)>1) window.scrollTo(0,y);
 },15000);
