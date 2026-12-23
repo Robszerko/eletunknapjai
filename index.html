@@ -655,7 +655,7 @@ function timeLabel(ep){ return String(ep.plannedTime||"").slice(0,5); }
 function epHeadHtml(ep){
   // A cím és az idő marad elöl; a leírás (mini-összefoglaló) nem spoilerezi
   // előre a beszélgetést: csak a végén, az utolsó üzenet után jelenik meg.
-  return `<div class="ephead" data-ep-head="${ep.id}"><div class="t">${esc(ep.title||"")}${epUnread(ep)?'<span class="newmark">Új</span>':""}</div><div class="d">${esc(timeLabel(ep))}</div></div>`;
+  return `<div class="ephead" data-ep-head="${ep.id}"><div class="t">${esc(epSafeTitleText(ep))}${epUnread(ep)?'<span class="newmark">Új</span>':""}</div><div class="d">${esc(timeLabel(ep))}</div></div>`;
 }
 function epFibSignals(ep){
   // A füllentés/hazugság csak a beszélgetés VÉGÉN, a mini-összefoglalóban
@@ -691,12 +691,254 @@ function epFibSignals(ep){
   }
   return out;
 }
+// Védő mini-összefoglaló-őr (állandó): a mini-összefoglaló / téma / cím
+// SOHA nem állíthatja, hogy egy megnevezett szereplő pontot vagy üzenetet
+// küldött, válaszolt, reagált, bocsánatot kért, mondott valamit, vagy hogy
+// közös enyhülés/kibékülés történt, ha ennek nincs nyoma a beszélgetés
+// látható üzeneteiben (beszélőiben). Hamis állítás esetén az eredeti szöveg
+// helyett a látható üzenetekből származó igaz tartalék szöveg jelenik meg
+// (vagy semmi, ha nincs üzenet). Az igaz összefoglaló változatlan marad;
+// a spoiler-rejtés, a füllentésjelzések és a görgetés érintetlenek.
+// A történet adataihoz/értékeihez ez az őr nem nyúl, csak a megjelenítést védi.
+function epNormText(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+function epGuardChars(){
+  const map=new Map();
+  const add=(id,aliases,display)=>{
+    if(!id) return;
+    if(!map.has(id)) map.set(id,{id,aliases:new Set(),display:display||""});
+    const c=map.get(id);
+    for(const a of aliases) if(a) c.aliases.add(epNormText(a));
+    if(display&&!c.display) c.display=display;
+  };
+  add("reka",["reka"],"Réka");
+  add("marcell",["marcell","marci"],"Marcell");
+  for(const c of (D?.characters||[])){
+    if(!c||!c.id) continue;
+    const parts=String(c.name||"").split(/\s+/).filter(Boolean);
+    add(c.id,[c.id,...parts],c.id==="marcell"?"Marcell":(parts[parts.length-1]||c.name||c.id));
+  }
+  return [...map.values()];
+}
+function epGuardDisplay(id){
+  const c=epGuardChars().find(x=>x.id===id);
+  if(c&&c.display) return c.display;
+  const n=nameOf(id);
+  return String(n||id).split(/\s+/).pop()||String(id);
+}
+function epSpeakerMsgs(ep){
+  const by=new Map();
+  for(const m of (ep?.messages||[])){
+    if(!m||!m.speaker) continue;
+    if(!(String(m.text||"").trim()||m.imageUrl||m.kind==="image"||m.kind==="voice")) continue;
+    if(!by.has(m.speaker)) by.set(m.speaker,[]);
+    by.get(m.speaker).push(m);
+  }
+  return by;
+}
+function epIsDotMsg(m){ return /^[.·•*…]+$/.test(String(m?.text||"").trim()); }
+function epHasApologyMsg(msgs){ return (msgs||[]).some(m=>/\b(bocsanat|bocsat|elnezes|sajnal)/.test(epNormText(m.text||""))); }
+const EP_COMM_NOUNS={pontja:"dot",valasza:"reply",reakcioja:"react",
+  bocsanatkerese:"apology",elnezese:"apology",uzenete:"comm",jelzese:"comm",szava:"comm",
+  szavai:"comm",mondata:"comm",kerese:"comm",kerdese:"comm",igerete:"comm",
+  vallomasa:"comm",beismerese:"comm",megjegyzese:"comm"};
+const EP_COMM_NOUNS_ACC={pontjat:"dot",valaszat:"reply",reakciojat:"react",
+  bocsanatkereset:"apology",uzenetet:"comm",jelzeset:"comm"};
+const EP_PERSON_NOUNS=new Set(["anyukaja","edesanyja","apukaja","edesapja","anyja","apja",
+  "szerkesztoje","kollegaja","baratja","baratnoje","testvere","novere","batyja","huga",
+  "fonoke","tanara","szomszedja","parja","ferje","felesege","gyermeke","fia","lanya",
+  "csaladja","szulei","ismerose","szomszedai","kollegai","neve","nevet","hangja","hangjat",
+  "keze","kezet","arca","arcat","szeme","szemet","hallgatasa","csendje","tavollete","hianya",
+  "jelenlete","dontese","terve","vazlata","otthona"]);
+const EP_VERB_JA=new Set(["varja","latja","tudja","hallja","erzi","nezi","keri","szereti","hisz","hiszi"]);
+function epVerbKind(tok){
+  if(!tok) return null;
+  if(/^(beszelgettek|egyeztettek|megbeszeltek|kibekultek|megbekeltek|kozeledtek|megnyugodtak|kisimultak|osszevesztek|vitatkoztak)$/.test(tok)) return "joint";
+  if(/(ni|nia|nie)$/.test(tok)&&/^(valaszol|ir|mond|kuld|elkuld|reagal|jelez|uzen|szol|beszel|kerdez|iger|vall|mesel|emlit|kozol|bocsanat)/.test(tok)) return null; // főnévi igenév: szándék/terv, nem megtörtént állítás
+  if(/(na|ne|nanak|nenek)$/.test(tok)&&/^(valaszol|ir|mond|kuld|elkuld|reagal|jelez|uzen|szol|beszel|kerdez|iger|vall|mesel|emlit|kozol)/.test(tok)) return null; // feltételes mód
+  if(/(jon|jen|janak|jenek)$/.test(tok)&&/^(valaszol|ir|mond|kuld|elkuld|reagal|jelez|uzen|szol|beszel|kerdez|iger|vall|mesel|emlit|kozol)/.test(tok)) return null; // felszólító/kérő mód: „küldjön egy pontot” kérés, nem állítás
+  if(/^(kuldj|irj|valaszolj|jelezz|uzenj|mondj|szolj)$/.test(tok)) return null;
+  if(/^valaszol/.test(tok)||/^visszair/.test(tok)||/^visszaszol/.test(tok)||/^visszajelz/.test(tok)) return "reply";
+  if(/^reagal/.test(tok)) return "react";
+  if(/^sajnal(ja|ta|tak)?$/.test(tok)||/^megbocsat/.test(tok)) return "apology";
+  if(/^kuld/.test(tok)||/^elkuld/.test(tok)||/^atkuld/.test(tok)||/^tovabbkuld/.test(tok)) return "comm";
+  if(/^(irt|irta|irtak|ir|irnak|irja|irjak|irom|irod)$/.test(tok)||/^megirt/.test(tok)||/^leirt/.test(tok)||/^rairt/.test(tok)) return "comm";
+  if(/^(uzent|uzentek|uzen|uzennek)$/.test(tok)) return "comm";
+  if(/^(mondta|mond|mondtak|mondja|mondjak|kimondta|kimond|elmondta|elmond|megmondta|megmond)$/.test(tok)) return "comm";
+  if(/^(szolt|szol|szolnak|megszolalt|megszolal|hozzaszolt|hozzaszol|beszolt)$/.test(tok)) return "comm";
+  if(/^kozolt/.test(tok)||/^kozli/.test(tok)||/^emlit/.test(tok)||/^mesel/.test(tok)||/^elmesel/.test(tok)) return "comm";
+  if(/^ujsagol/.test(tok)||/^elujsagol/.test(tok)||/^bevall/.test(tok)||/^(vallott|vallja|vallotta)$/.test(tok)) return "comm";
+  if(/^beismer/.test(tok)||/^elismer/.test(tok)||/^megiger/.test(tok)||/^(igert|igerte|igertek|iger)$/.test(tok)) return "comm";
+  if(/^kerdez/.test(tok)||/^(kerte|kert|ker|kernek|megkerte|megkert)$/.test(tok)) return "comm";
+  if(/^jelez/.test(tok)||/^(jelzett|jelzi|jelzik)$/.test(tok)||/^tudat/.test(tok)||/^hozzatet/.test(tok)) return "comm";
+  if(/^megjegyez/.test(tok)||/^kijelent/.test(tok)||/^allitot/.test(tok)||/^allitja/.test(tok)||/^tagad/.test(tok)) return "comm";
+  if(/^(beszelt|beszel|beszelgetett|beszeltek)$/.test(tok)||/^cseveg/.test(tok)||/^tarsalog/.test(tok)) return "comm";
+  if(/^megerosit/.test(tok)||/^felhiv/.test(tok)||/^telefonalt/.test(tok)) return "comm";
+  return null;
+}
+function epClaimEvidenceOk(kind,actorId,by,clause){
+  const speakers=[...by.keys()];
+  const actorMsgs=actorId?(by.get(actorId)||[]):[];
+  if(kind==="joint") return speakers.length>=2;
+  if(kind==="dot") return actorId?actorMsgs.some(epIsDotMsg):speakers.some(id=>(by.get(id)||[]).some(epIsDotMsg));
+  if(kind==="apology") return actorId?epHasApologyMsg(actorMsgs):speakers.some(id=>epHasApologyMsg(by.get(id)));
+  if(kind==="reply"||kind==="react"){
+    if(actorId&&!actorMsgs.length) return false;
+    if(speakers.length>=2) return true;
+    return /\b(elozo|korabbi|tegnapi|reggeli|esti|multkori)\b/.test(clause||""); // előző beszélgetésre adott válasz
+  }
+  return actorId?actorMsgs.length>0:speakers.length>0; // comm
+}
+function epTextClaimFalse(ep,text){
+  const raw=String(text||"").trim();
+  if(!raw) return false;
+  const by=epSpeakerMsgs(ep);
+  const chars=epGuardChars();
+  const aliasToId=new Map();
+  for(const c of chars) for(const a of c.aliases) if(!aliasToId.has(a)) aliasToId.set(a,c.id);
+  const norm=epNormText(raw);
+  const sentences=norm.split(/(?<=[.!?…])\s+|\n+/).map(s=>s.trim()).filter(Boolean);
+  for(const sentence of sentences){
+    if(sentence.endsWith("?")) continue; // kérdés/rétorikai kérdés nem állítás
+    const sTokens=sentence.match(/[a-z0-9]+|[•·*]/g)||[];
+    const sNames=[];
+    sTokens.forEach((tok,i)=>{
+      const id=aliasToId.get(tok);
+      if(id&&!EP_PERSON_NOUNS.has(sTokens[i+1]||"")&&!sNames.includes(id)) sNames.push(id);
+    });
+    // Többes számú közös ige több megnevezett szereplővel: mindnek beszélnie kellett.
+    if(sNames.length>=2&&sTokens.some(t=>/(tak|tek)$/.test(t)&&epVerbKind(t))){
+      if(sNames.some(id=>!(by.get(id)||[]).length)) return true;
+    }
+    const clauses=sentence.split(/[,;:]+|\s+—\s+|\s+es\s+|\s+de\s+|\s+pedig\s+|\s+azonban\s+|\s+viszont\s+/).map(s=>s.trim()).filter(Boolean);
+    for(const clause of clauses){
+      const tokens=clause.match(/[a-z0-9]+|[•·*]/g)||[];
+      if(!tokens.length) continue;
+      const negatedAt=i=>{
+        for(let j=Math.max(0,i-3);j<i;j++){
+          if((tokens[j]==="nem"||tokens[j]==="sem"||tokens[j]==="soha")&&tokens[j+1]!=="csak") return true;
+        }
+        return false;
+      };
+      const clauseNegated=/\b(elmaradt|hianyzott|nelkul)\b/.test(clause)
+        ||/\b(nem|sem)\b[^.]{0,30}\b(erkezett|erkezik|erkeznek|jott|jon|megjelent|valaszolt|valaszol|reagalt|reagal|kuldott|kuld|irt|ir|hangzott)\b/.test(clause);
+      // Közös enyhülés / kibékülés: legalább két beszélő kell hozzá.
+      const jointPhrase=/\b(enyhules|oldodas|feloldodas|kibekules|megbekeles)\b/.test(clause)
+        ||/\b(feszultseg|hangulat|legkor)\b[^.]{0,40}\b(enyhult|oldodott|feloldodott|csillapodott)\b/.test(clause)
+        ||/\b(enyhult|oldodott|feloldodott)\b[^.]{0,40}\b(feszultseg|hangulat|legkor|kozottuk)\b/.test(clause)
+        ||/\bbeket kotottek\b/.test(clause)
+        ||/\bkozottuk\b[^.]{0,40}\b(beke|enyhules|oldodas)\b/.test(clause);
+      if(jointPhrase&&!clauseNegated&&!epClaimEvidenceOk("joint",null,by,clause)) return true;
+      // Megnevezett szereplők (alanyesetben); ragozott alak (Rékának, Marcellt…)
+      // címzett/tárgy, nem cselekvő. „Réka anyukája…” esetén Réka csak jelző.
+      const candidates=[];
+      tokens.forEach((tok,i)=>{
+        const id=aliasToId.get(tok);
+        if(!id) return;
+        const next=tokens[i+1]||"";
+        if(EP_PERSON_NOUNS.has(next)) return;
+        if(EP_COMM_NOUNS[next]) return; // birtokos szerkezet, alább kezelve
+        // „Réka üzenetét olvasta” (jelző) ≠ „Réka üzenetet írt” (alany)
+        if(EP_COMM_NOUNS_ACC[next]&&/\b(megkapta|kapta|olvasta|elolvasta|latta|megnezte|hallotta|meghallotta|fogadta)\b/.test(clause)) return;
+        // Birtokos jelző: „Réka munkája / naplója / csillagja …” (de: „Réka írja/mondja/várja” ige)
+        if(/(ja|je)$/.test(next)&&!epVerbKind(next)&&!EP_VERB_JA.has(next)) return;
+        if(!candidates.some(c=>c.id===id)) candidates.push({id,i});
+      });
+      // Birtokos állítás: „Réka pontja / válasza / üzenete …”
+      for(let i=0;i<tokens.length-1;i++){
+        const id=aliasToId.get(tokens[i]);
+        if(!id) continue;
+        const kind=EP_COMM_NOUNS[tokens[i+1]];
+        if(kind&&!clauseNegated&&!epClaimEvidenceOk(kind,id,by,clause)) return true;
+        const accKind=EP_COMM_NOUNS_ACC[tokens[i+1]];
+        if(accKind&&/\b(megkapta|kapta|olvasta|elolvasta|latta|megnezte|hallotta|meghallotta|fogadta)\b/.test(clause)
+          &&!clauseNegated&&!epClaimEvidenceOk(accKind,id,by,clause)) return true;
+      }
+      // A „csillag” rajzmotívum is lehet (kilógó csillag a vázlaton): csak
+      // jelzés-/érkezés-/címzett-környezetben számít pontjelnek.
+      const dotContext=tokens.some(t=>/^(pont|pontot|ponttal|pontkent|•|·)$/.test(t))
+        ||(tokens.some(t=>/^(csillag|csillagot|csillaggal)$/.test(t))
+          &&tokens.some(t=>/^(jelzes|jelzett|jelezte|valaszol|valaszolt|erkezett|jott|rekanak|marcellnek|marcinak|neki|egymasnak)$/.test(t)));
+      const bothWords=tokens.some(t=>/^(mindketten|kettejuk|egymasnak|egymassal)$/.test(t));
+      let sawVerb=false;
+      for(let i=0;i<tokens.length;i++){
+        let kind=epVerbKind(tokens[i]);
+        const apologyPhrase=(tokens.includes("bocsanatot")||tokens.includes("elnezest"))&&/^(kert|kerte|ker|kernek)$/.test(tokens[i]);
+        if(apologyPhrase) kind="apology";
+        if(!kind) continue;
+        sawVerb=true;
+        if(negatedAt(i)) continue; // „nem válaszolt” igaz lehet válasz nélkül is
+        if(kind!=="joint"&&kind!=="apology"&&dotContext&&/^(kuld|elkuld|valaszol|jelez|jelzett)/.test(tokens[i])) kind="dot";
+        if(bothWords&&kind!=="joint"&&!epClaimEvidenceOk("joint",null,by,clause)) return true;
+        if(kind==="joint"){
+          if(!epClaimEvidenceOk("joint",null,by,clause)) return true;
+          continue;
+        }
+        if(!candidates.length){
+          // Névtelen állítás csak pontnál/válasznál/bocsánatkérésnél ellenőrizhető.
+          if(kind==="dot"&&!epClaimEvidenceOk("dot",null,by,clause)) return true;
+          continue;
+        }
+        let actor=candidates[0];
+        for(const c of candidates){
+          const d=Math.abs(c.i-i), bd=Math.abs(actor.i-i);
+          if(d<bd||(d===bd&&c.i<i&&actor.i>i)) actor=c;
+        }
+        if(!epClaimEvidenceOk(kind,actor.id,by,clause)) return true;
+      }
+      if(!sawVerb&&candidates.length&&tokens.length<=7&&tokens.includes("ponttal")){
+        // Töredékes állítás: „Réka egy ponttal.”
+        if(!epClaimEvidenceOk("dot",candidates[0].id,by,clause)) return true;
+      }
+      // Névtelen érkezés-állítások: „egy pont érkezett”, „válasz érkezett”…
+      if(!clauseNegated&&/\b(erkezett|jott|megjott|megjelent|elhangzott|hangzott)\b/.test(clause)){
+        if(dotContext&&!candidates.length&&!epClaimEvidenceOk("dot",null,by,clause)) return true;
+        if(tokens.includes("valasz")&&!epClaimEvidenceOk("reply",null,by,clause)) return true;
+        if(tokens.includes("reakcio")&&!epClaimEvidenceOk("react",null,by,clause)) return true;
+        if(tokens.includes("bocsanatkeres")&&!epClaimEvidenceOk("apology",null,by,clause)) return true;
+        if(tokens.includes("uzenet")&&![...by.keys()].length) return true;
+      }
+    }
+  }
+  return false;
+}
+function epSummaryFallback(ep){
+  const by=epSpeakerMsgs(ep);
+  const ids=[...by.keys()];
+  if(!ids.length) return "";
+  if(ids.length===1){
+    const n=epGuardDisplay(ids[0]);
+    return (by.get(ids[0])||[]).length===1
+      ? `${n} üzenete válasz nélkül maradt ebben a beszélgetésben.`
+      : `${n} üzenetei válasz nélkül maradtak ebben a beszélgetésben.`;
+  }
+  const names=ids.map(epGuardDisplay);
+  const joined=names.length===2?names.join(" és "):names.slice(0,-1).join(", ")+" és "+names[names.length-1];
+  return `${joined} üzeneteket váltottak ebben a beszélgetésben.`;
+}
+function epSafeSummaryText(ep){
+  const raw=String(ep?.summary||"");
+  if(!raw.trim()) return "";
+  return epTextClaimFalse(ep,raw)?epSummaryFallback(ep):raw;
+}
+function epSafeTopicText(ep){
+  const raw=String(ep?.topic||"");
+  if(!raw.trim()) return "";
+  return epTextClaimFalse(ep,raw)?epSummaryFallback(ep):raw;
+}
+function epSafeTitleText(ep){
+  const raw=String(ep?.title||"");
+  if(!raw.trim()) return "";
+  return epTextClaimFalse(ep,raw)?"Beszélgetés":raw;
+}
 function epSummaryHtml(ep,force){
-  if(!ep||(!ep.summary&&!epFibSignals(ep).length)) return "";
+  if(!ep) return "";
+  const safeSummary=epSafeSummaryText(ep);
+  const fibSignals=epFibSignals(ep);
+  if(!safeSummary&&!fibSignals.length) return "";
   const queued=(ep.messages||[]).some(m=>queuedIds.has(m.id));
   const hide=!force&&(queued||epUnread(ep));
-  const fib=epFibSignals(ep).map(t=>`<div class="epfib">${esc(t)}</div>`).join("");
-  return `<div class="epsummary${hide?" hidden":""}" data-ep-summary="${ep.id}"${hide?' aria-hidden="true"':""}><span class="lab">Mini-összefoglaló</span>${esc(ep.summary||"")}${fib}</div>`;
+  const fib=fibSignals.map(t=>`<div class="epfib">${esc(t)}</div>`).join("");
+  return `<div class="epsummary${hide?" hidden":""}" data-ep-summary="${ep.id}"${hide?' aria-hidden="true"':""}><span class="lab">Mini-összefoglaló</span>${esc(safeSummary)}${fib}</div>`;
 }
 function revealEpSummaries(){
   document.querySelectorAll("#chat .epsummary.hidden").forEach(el=>{
@@ -829,7 +1071,7 @@ function renderUnread(){
     return;
   }
   const ep=info.eps[0], first=info.first;
-  const title=(ep&&ep.title)||"Új beszélgetés";
+  const title=(ep&&epSafeTitleText(ep))||"Új beszélgetés";
   const when=ep?timeLabel(ep):String(first?.clock||"").slice(0,5);
   const day=ep&&ep.date!==todayIso()?" · "+huDate(ep.date):"";
   banner.innerHTML=liveActive()
@@ -994,7 +1236,7 @@ function renderTodayBanner(){
   if(sig===lastTodayBannerSig && $("chatBanner").innerHTML) return;
   lastTodayBannerSig=sig;
   $("chatBanner").innerHTML=`<div class="histbanner"><span>🗓 <strong>Mai chat</strong> · ${esc(huDate(today))}</span></div>`
-    +(eps.length?`<div class="chips">${eps.map(e=>{const isLatest=latest&&e.id===latest.id;const liveChip=liveActive()&&isLatest;const on=e.id===activeTodayChip;return `<button data-today-chip="${e.id}" class="${on?"on":""}${isLatest?" latest":""}" aria-pressed="${on?"true":"false"}" aria-label="${esc(timeLabel(e))}: ${esc(e.title||"")} — beszélgetés megnyitása${isLatest?" (legutóbbi)":""}${epUnread(e)?" (olvasatlan)":""}${liveChip?" (éppen beszélgetnek)":""}" title="${esc(e.title||"")}">${liveChip?'<span class="livedot" aria-hidden="true"></span>':""}${esc(timeLabel(e))}${isLatest?'<span class="latestmark">legutóbbi</span>':""}${epUnread(e)?'<span class="newmark">Új</span>':""}</button>`;}).join("")}</div>`:"");
+    +(eps.length?`<div class="chips">${eps.map(e=>{const isLatest=latest&&e.id===latest.id;const liveChip=liveActive()&&isLatest;const on=e.id===activeTodayChip;return `<button data-today-chip="${e.id}" class="${on?"on":""}${isLatest?" latest":""}" aria-pressed="${on?"true":"false"}" aria-label="${esc(timeLabel(e))}: ${esc(epSafeTitleText(e))} — beszélgetés megnyitása${isLatest?" (legutóbbi)":""}${epUnread(e)?" (olvasatlan)":""}${liveChip?" (éppen beszélgetnek)":""}" title="${esc(epSafeTitleText(e))}">${liveChip?'<span class="livedot" aria-hidden="true"></span>':""}${esc(timeLabel(e))}${isLatest?'<span class="latestmark">legutóbbi</span>':""}${epUnread(e)?'<span class="newmark">Új</span>':""}</button>`;}).join("")}</div>`:"");
   $("chatBanner").querySelectorAll("[data-today-chip]").forEach(b=>b.onclick=()=>{
     activeTodayChip=Number(b.dataset.todayChip); chipSpyArmed=true; paintTodayChips();
     const el=document.querySelector(`#chat [data-ep-head="${b.dataset.todayChip}"]`);
@@ -1017,7 +1259,7 @@ function renderChatView(){
     const ep=eps.find(e=>e.id===chatView.epId)||eps[0];
     if(ep) chatView.epId=ep.id;
     $("chatBanner").innerHTML=`<div class="histbanner"><span>🗓 <strong>Előzmény chat</strong> · ${esc(huDate(chatView.date))}</span><button class="histbtn" id="backToday">Vissza a mai chathez</button></div>`
-      +`<div class="chips">${eps.map((e,i)=>{const isLatest=i===eps.length-1;const on=ep&&e.id===ep.id;return `<button data-chip="${e.id}" class="${on?"on":""}${isLatest?" latest":""}" aria-pressed="${on?"true":"false"}" aria-label="${esc(timeLabel(e))}: ${esc(e.title||"")} — beszélgetés megnyitása${isLatest?" (legutóbbi)":""}${epUnread(e)?" (olvasatlan)":""}">${esc(timeLabel(e))}${isLatest?'<span class="latestmark">legutóbbi</span>':""}${epUnread(e)?'<span class="newmark">Új</span>':""}</button>`;}).join("")}</div>`;
+      +`<div class="chips">${eps.map((e,i)=>{const isLatest=i===eps.length-1;const on=ep&&e.id===ep.id;return `<button data-chip="${e.id}" class="${on?"on":""}${isLatest?" latest":""}" aria-pressed="${on?"true":"false"}" aria-label="${esc(timeLabel(e))}: ${esc(epSafeTitleText(e))} — beszélgetés megnyitása${isLatest?" (legutóbbi)":""}${epUnread(e)?" (olvasatlan)":""}">${esc(timeLabel(e))}${isLatest?'<span class="latestmark">legutóbbi</span>':""}${epUnread(e)?'<span class="newmark">Új</span>':""}</button>`;}).join("")}</div>`;
     $("backToday").onclick=()=>{ chatView={mode:"today",date:null,epId:null}; activeTodayChip=null; chipSpyArmed=false; renderChatView(); };
     $("chatBanner").querySelectorAll("[data-chip]").forEach(b=>b.onclick=()=>{ chatView.epId=Number(b.dataset.chip); renderChatView(); });
     renderedEps=new Set(ep?[ep.id]:[]);
@@ -1061,7 +1303,7 @@ function renderHistCal(){
     const eps=epsOn(el.dataset.date);
     $("histGrid").querySelectorAll(".day").forEach(x=>x.classList.toggle("sel",x===el));
     $("histDay").innerHTML=`<h3>${esc(huDate(el.dataset.date))}</h3>`+eps.map(ep=>
-      `<button class="eplink" data-hep="${ep.id}"><strong>${esc(timeLabel(ep))} · ${esc(ep.title||"")}</strong>${epUnread(ep)?'<span class="newmark">Új</span>':""}</button>`).join("");
+      `<button class="eplink" data-hep="${ep.id}"><strong>${esc(timeLabel(ep))} · ${esc(epSafeTitleText(ep))}</strong>${epUnread(ep)?'<span class="newmark">Új</span>':""}</button>`).join("");
     $("histDay").querySelectorAll("[data-hep]").forEach(b=>b.onclick=()=>{
       chatView={mode:"history",date:el.dataset.date,epId:Number(b.dataset.hep)};
       $("histCal").classList.add("hidden");
@@ -1245,10 +1487,10 @@ function renderCal(){
     $("calGrid").querySelectorAll(".day").forEach(x=>x.classList.toggle("sel",x===el));
     const eps=epsOn(el.dataset.date);
     $("calDay").innerHTML=`<h3>${esc(huDate(el.dataset.date))}</h3>`+eps.map(ep=>
-      `<button class="eplink" data-ep="${ep.id}"><strong>${esc(ep.plannedTime||"")} · ${esc(ep.title||"")}</strong>${epUnread(ep)?'<span class="newmark">Új</span>':""}</button>`).join("");
+      `<button class="eplink" data-ep="${ep.id}"><strong>${esc(ep.plannedTime||"")} · ${esc(epSafeTitleText(ep))}</strong>${epUnread(ep)?'<span class="newmark">Új</span>':""}</button>`).join("");
     $("calDay").querySelectorAll("[data-ep]").forEach(b=>b.onclick=()=>{
       const ep=(D.episodes||[]).find(e=>e.id==b.dataset.ep);
-      $("calDay").innerHTML=`<div class="ephead"><div class="t">${esc(ep.title||"")}</div><div class="d">${esc(huDate(ep.date))} · ${esc(ep.plannedTime||"")}</div></div>`+(ep.messages||[]).map(msgHtml).join("")+epSummaryHtml(ep,true);
+      $("calDay").innerHTML=`<div class="ephead"><div class="t">${esc(epSafeTitleText(ep))}</div><div class="d">${esc(huDate(ep.date))} · ${esc(ep.plannedTime||"")}</div></div>`+(ep.messages||[]).map(msgHtml).join("")+epSummaryHtml(ep,true);
       bindVoice($("calDay"));
     });
   });
