@@ -1934,18 +1934,14 @@ function bpWeatherText(){
    sor látszik; a részletek lenyitva érhetők el. Közlekedési zavar csak
    akkor kerül az alap sorba, ha Rékát vagy Marcit ténylegesen érinti. */
 function bpWeatherMinimalText(){
-  const full=bpWeatherText(); if(!full) return "";
-  const first=full.split(" · ")[0];
-  const tr=transportText();
-  return tr?first+" · "+tr:first;
+  // Robi: a „Budapest most” sor (hőmérséklet, ég, napkelte, napnyugta,
+  // hold, névnap) kint maradhat; a többi adatot csendben tudjuk.
+  return bpWeatherText();
 }
 let bpDetailsOpen=false;
 function bpConditionsDetailsHtml(){
-  const full=bpWeatherText(), extras=bpExtrasHtml();
-  const rest=full?full.split(" · ").slice(1)
-    .filter(s=>!/^közlekedés:/.test(s)&&!/^Data source:/.test(s)).join(" · "):"";
+  const extras=bpExtrasHtml();
   const parts=[];
-  if(rest) parts.push(esc(rest));
   if(extras) parts.push(extras);
   if(!parts.length) return "";
   return `<details class="bpdetails"${bpDetailsOpen?" open":""}><summary>Budapest ma — részletek</summary><p>${parts.join(" · ")}</p></details>`;
