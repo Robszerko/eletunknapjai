@@ -288,6 +288,7 @@ html[data-theme="tenger"] .nexttalk.conflict,html[data-theme="naplemente"] .next
 .progitem .preason{color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:4px;font-style:italic}
 .pill{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:800;vertical-align:2px;white-space:nowrap}
 .pill-planned{background:rgba(201,162,39,.22);color:#8a6a14;border:1px solid rgba(201,162,39,.7)}
+.pill-current{background:rgba(201,162,39,.30);color:#7a5c0d;border:1px solid rgba(201,162,39,.9)}
 .pill-done{background:rgba(122,154,91,.22);color:#4c6b34;border:1px solid rgba(122,154,91,.65)}
 .pill-missed{background:rgba(138,36,56,.14);color:#8a2438;border:1px solid rgba(138,36,56,.55)}
 .pill-shifted{background:rgba(179,84,122,.16);color:#96406a;border:1px solid rgba(179,84,122,.6)}
@@ -1591,7 +1592,7 @@ try{ const v=localStorage.getItem("eletunknapjai-program-change-seen"); if(v!==n
 let progHighlightIds=new Set(); // ebben a látogatásban kiemelt változások (olvasottként jelölés után is látszanak)
 let progNoticeSig="";
 let progMarkObserver=null;
-const PROG_STATUS={planned:"Tervezett",done:"Megvolt",missed:"Elmaradt",shifted:"Átcsúszott",cancelled:"Törölve",canceled:"Törölve"};
+const PROG_STATUS={planned:"Tervezett",current:"Folyamatban",done:"Megvolt",missed:"Elmaradt",shifted:"Átcsúszott",cancelled:"Törölve",canceled:"Törölve"};
 function schedSig(d){
   try{ return JSON.stringify({
     s:(d&&d.schedules)||[], h:(d&&d.scheduleHistory)||[], c:(d&&d.scheduleChanges)||[],
@@ -1635,6 +1636,21 @@ function progPlanNote(note,isPlan){
   return txt;
 }
 function progIsPlanStatus(st){ return st==="planned"||st==="shifted"; }
+// Az állapot az idővel együtt él, budapesti idő szerint, percre pontosan:
+// elkezdődött program Folyamatban, lejárt program Megvolt akkor is, ha a
+// szerveroldali átállítás még nem érkezett meg. Elmaradt/Törölve/Megvolt nem íródik felül.
+function progEffectiveStatus(e,sel,now){
+  const raw=e.status||"planned";
+  if(raw!=="planned"&&raw!=="shifted") return raw;
+  if(sel<now.date) return "done";
+  if(sel>now.date) return raw;
+  const st=progMins(e.startTime), en=progMins(e.endTime);
+  if(st===null) return raw;
+  if(en!==null&&now.mins>=en) return "done";
+  if(en===null&&now.mins>st) return "done";
+  if(now.mins>=st) return "current";
+  return raw;
+}
 function progNotifyChanges(){
   return ((D&&Array.isArray(D.scheduleChanges))?D.scheduleChanges:[])
     .filter(c=>c&&c.notify===true&&Number.isFinite(Number(c.id)))
@@ -1862,12 +1878,12 @@ function renderProgram(){
         for(const e of mine){
           const st=progMins(e.startTime), en=progMins(e.endTime);
           if(st===null||e.status==="cancelled"||e.status==="canceled"||e.status==="missed") continue;
-          if(st<=now.mins && (en===null||now.mins<en) && e.status!=="done"){ nowId=e.id; break; }
+          if(progEffectiveStatus(e,sel,now)==="current"){ nowId=e.id; break; }
         }
         for(const e of mine){
           const st=progMins(e.startTime);
           if(st===null||st<=now.mins) continue;
-          if(e.status==="planned"||e.status==="shifted"){ nextId=e.id; break; }
+          const es=progEffectiveStatus(e,sel,now); if(es==="planned"||es==="shifted"){ nextId=e.id; break; }
         }
       }
       const ch=charOf(cid), shortName=progShortName(cid);
@@ -1884,8 +1900,9 @@ function renderProgram(){
           const st=progMins(e.startTime);
           if(st!==null&&st>now.mins){ html+=nowMarker; markerDone=true; }
         }
-        const st=PROG_STATUS[e.status]||progShortText(e.status||"");
-        const pillCls=PROG_STATUS[e.status]?("pill-"+(e.status==="canceled"?"cancelled":e.status)):"pill-planned";
+        const effStatus=progEffectiveStatus(e,sel,now);
+        const st=PROG_STATUS[effStatus]||progShortText(effStatus||"");
+        const pillCls=PROG_STATUS[effStatus]?("pill-"+(effStatus==="canceled"?"cancelled":effStatus)):"pill-planned";
         const time=`<b>${esc(String(e.startTime||"").slice(0,5))}</b>${e.endTime?esc(String(e.endTime).slice(0,5)):""}`;
         let claim="";
         if(e.claimDiscrepancy){
@@ -1895,11 +1912,11 @@ function renderProgram(){
           claim=`<div class="pclaim">Mást mondott${to?" "+esc(to):""}${said?": „"+esc(said)+"”":""}.${actual?" Valójában: "+esc(actual)+".":""}</div>`;
         }
         const startMins=progMins(e.startTime);
-        const isPlan=progIsPlanStatus(e.status)||(isToday&&startMins!==null&&startMins>now.mins);
+        const isPlan=progIsPlanStatus(effStatus)||(isToday&&startMins!==null&&startMins>now.mins);
         const note=progPlanNote(e.note||"",isPlan);
         const changed=changeMap.get(Number(e.id))||[];
         const changeCards=changed.map(x=>progChangeCardHtml(x.change,x.item)).join("");
-        html+=`<li class="progitem st-${esc(e.status||"planned")}${e.id===nowId?" is-now":""}${e.id===nextId?" is-next":""}${changed.length?" is-changed":""}" data-entry-id="${esc(e.id)}">
+        html+=`<li class="progitem st-${esc(effStatus)}${e.id===nowId?" is-now":""}${e.id===nextId?" is-next":""}${changed.length?" is-changed":""}" data-entry-id="${esc(e.id)}">
           <span class="ptime">${time}</span>
           <div class="pbody">
             <div class="ptitle">${esc(progShortText(e.title||""))}<span class="pill ${pillCls}">${esc(st)}</span>${e.id===nowId?'<span class="nowtag">Most</span>':""}${e.id===nextId?'<span class="nexttag">Következik</span>':""}</div>
