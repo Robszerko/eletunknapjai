@@ -1673,9 +1673,9 @@ function progEffectiveStatus(e,sel,now){
    időből következik; ha az élő adat külön jelenlétet ad, azt részesítjük
    előnyben. Így sosem mond ellent a chatnek vagy a napi programnak. */
 let bpWeather=null; // {temp,code,precip,wind,sunrise,sunset,at}
-try{ const w=JSON.parse(localStorage.getItem("eletunknapjai-bp-weather")||"null"); if(w&&Date.now()-w.at<30*60000) bpWeather=w; }catch(e){}
+try{ const w=JSON.parse(localStorage.getItem("eletunknapjai-bp-weather")||"null"); if(w&&Date.now()-w.at<5*60000) bpWeather=w; }catch(e){}
 async function fetchBpWeather(){
-  if(bpWeather&&Date.now()-bpWeather.at<30*60000) return;
+  if(bpWeather&&Date.now()-bpWeather.at<5*60000) return;
   try{
     const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=47.4979&longitude=19.0402&current=temperature_2m,precipitation,weather_code,wind_speed_10m&daily=sunrise,sunset&timezone=Europe%2FBudapest&forecast_days=1");
     if(!r.ok) return;
@@ -1686,6 +1686,27 @@ async function fetchBpWeather(){
     renderLiveNotice();
     if(!$("tab-program").classList.contains("hidden")) renderProgram();
   }catch(e){ /* csendben marad a történet; hibajelzés sosem kerül az olvasó elé */ }
+}
+function moonText(){
+  const syn=29.530588853, known=Date.UTC(2000,0,6,18,14);
+  const age=((Date.now()-known)/86400000)%syn, a=age<0?age+syn:age;
+  const names=["újhold","növő holdsarló","első negyed","növő hold","telihold","fogyó hold","utolsó negyed","fogyó holdsarló"];
+  return names[Math.floor(((a/syn)*8)+0.5)%8];
+}
+const NAMEDAYS={"12-23":"Viktória","12-24":"Ádám és Éva","12-25":"Eugénia","12-26":"István","12-27":"János","12-28":"Kamilla","12-29":"Tamás","12-30":"Dávid","12-31":"Szilveszter","01-01":"Fruzsina","01-02":"Ábel","01-03":"Genovéva","01-04":"Titusz","01-05":"Simon","01-06":"Boldizsár","01-07":"Attila","01-08":"Gyöngyvér","01-09":"Marcell","01-10":"Melánia","01-11":"Ágota","01-12":"Ernő","01-13":"Veronika","01-14":"Bódog","01-15":"Lóránt","01-16":"Gusztáv","01-17":"Antal","01-18":"Piroska","01-19":"Sára","01-20":"Fábián és Sebestyén","01-21":"Ágnes","01-22":"Vince","01-23":"Zelma","01-24":"Timót","01-25":"Pál","01-26":"Vanda","01-27":"Angelika","01-28":"Károly","01-29":"Adél","01-30":"Martina","01-31":"Marcella","09-03":"Hilda"};
+const HOLIDAYS={"01-01":"Újév","03-15":"Nemzeti ünnep","05-01":"A munka ünnepe","08-20":"Államalapítás ünnepe","10-23":"Nemzeti ünnep","11-01":"Mindenszentek","12-24":"Szenteste","12-25":"Karácsony","12-26":"Karácsony másnapja","12-31":"Szilveszter"};
+function dayNoteText(){
+  const md=bpNow().date.slice(5), parts=[];
+  if(HOLIDAYS[md]) parts.push(HOLIDAYS[md]);
+  if(NAMEDAYS[md]) parts.push(NAMEDAYS[md]+" névnapja");
+  if(md==="09-03") parts.push("Marci születésnapja");
+  return parts.join(" · ");
+}
+function transportText(){
+  const t=(D&&(D.transport||(D.budapestConditions&&D.budapestConditions.transport)))||null;
+  if(!t) return "";
+  if(typeof t==="string") return progShortText(t);
+  return progShortText(t.text||t.summary||"");
 }
 function bpWeatherText(){
   const exp=(D&&D.budapestConditions)||null;
@@ -1707,6 +1728,7 @@ function bpWeatherText(){
   const parts=[`Budapest most ${Math.round(bpWeather.temp)} °C${sky?", "+sky:""}`];
   if(bpWeather.sunrise) parts.push(`napkelte ${bpWeather.sunrise}`);
   if(bpWeather.sunset) parts.push(`napnyugta ${bpWeather.sunset}`);
+  parts.push(moonText()); const dn=dayNoteText(); if(dn) parts.push(dn); const tr=transportText(); if(tr) parts.push(tr);
   return parts.join(" · ");
 }
 function lastMessageOf(cid){
@@ -2238,7 +2260,7 @@ async function load(){
 }
 load(); setInterval(load,15000);
 // A Most-jel és a változásjelzés percenként is frissül, görgetési ugrás nélkül.
-fetchBpWeather(); setInterval(fetchBpWeather,30*60000);
+fetchBpWeather(); setInterval(fetchBpWeather,5*60000);
 setInterval(()=>{ if(!D) return; renderProgramChangeNotice(); renderLiveNotice(); if(!$("tab-program").classList.contains("hidden")) renderProgram(); },15000);
 </script>
 <script data-goatcounter="https://eletunknapjai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
