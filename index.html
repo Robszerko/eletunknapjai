@@ -1722,11 +1722,18 @@ function bpWeatherText(){
   const exp=(D&&D.budapestConditions)||null;
   if(exp&&typeof exp==="object"&&exp.text) return progShortText(exp.text);
   if(!bpWeather||bpWeather.temp===undefined||bpWeather.temp===null){
-    if(exp&&typeof exp==="object"&&(exp.temp!==undefined||exp.temperature!==undefined)){
-      const t=exp.temp!==undefined?exp.temp:exp.temperature;
-      const parts=[`Budapest most ${Math.round(t)} °C${exp.sky?", "+progShortText(exp.sky):""}`];
+    if(exp&&typeof exp==="object"&&(exp.tempC!==undefined||exp.temp!==undefined||exp.temperature!==undefined)){
+      const t=exp.tempC!==undefined?exp.tempC:(exp.temp!==undefined?exp.temp:exp.temperature);
+      const sky=exp.description||exp.sky||"";
+      const parts=[`Budapest most ${Math.round(t)} °C${sky?", "+progShortText(sky):""}`];
       if(exp.sunrise) parts.push(`napkelte ${String(exp.sunrise).slice(0,5)}`);
       if(exp.sunset) parts.push(`napnyugta ${String(exp.sunset).slice(0,5)}`);
+      parts.push(exp.moonPhase?progShortText(exp.moonPhase):moonText());
+      const dn=dayNoteText(); if(dn) parts.push(dn);
+      else if(Array.isArray(exp.namedays)&&exp.namedays.length) parts.push(exp.namedays.join(", ")+" névnapja");
+      if(exp.holiday) parts.push(progShortText(exp.holiday).replace(/\.$/,""));
+      const tr=transportText(); if(tr) parts.push(tr);
+      else if(Array.isArray(exp.transportAlerts)&&exp.transportAlerts.length) parts.push("közlekedés: "+progShortText(exp.transportAlerts[0].title||""));
       return parts.join(" · ");
     }
     return "";
@@ -1764,7 +1771,7 @@ function exportedPresence(cid){
   const map={online:"online",typing:"typing",away:"away",busy:"away",offline:"offline",sleeping:"sleeping",sleep:"sleeping"};
   const state=map[String(row.state).toLowerCase()]; if(!state) return null;
   const seen=row.lastSeenClock?String(row.lastSeenClock).slice(0,5):"";
-  return {state,lastSeen:seen,note:progShortText(row.note||"")};
+  return {state,lastSeen:seen,note:progShortText(row.note||""),activity:progShortText(row.activity||"")};
 }
 function presenceOf(cid){
   const now=bpNow(), last=lastMessageOf(cid);
@@ -1777,7 +1784,7 @@ function presenceOf(cid){
   const exp=exportedPresence(cid);
   if(exp){
     const labels={online:"online",typing:"éppen ír…",away:"elfoglalt",offline:"nem elérhető",sleeping:"alszik"};
-    return {state:exp.state,label:labels[exp.state],lastSeen:exp.lastSeen||lastSeen,note:exp.note};
+    return {state:exp.state,label:labels[exp.state],lastSeen:exp.lastSeen||lastSeen,note:exp.note,activity:exp.activity};
   }
   if(now.mins>=23*60+30||now.mins<6*60+30){
     if(recent) return {state:"online",label:"online",lastSeen};
@@ -1808,7 +1815,7 @@ function presenceText(cid){
   let t=p.label;
   if(p.lastSeen) t+=` · utoljára látták ${p.lastSeen}`;
   if(p.note) t+=" · "+p.note;
-  t+=` · most: ${doingNowText(cid)}`;
+  t+=` · most: ${p.activity||doingNowText(cid)}`;
   return t;
 }
 function presenceHtml(cid){
