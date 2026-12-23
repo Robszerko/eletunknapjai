@@ -1899,13 +1899,21 @@ function renderProgramChangeNotice(){
     b.classList.toggle("hidden",!n);
   }
   const progVisible=!$("tab-program").classList.contains("hidden");
-  const sig=n+"|"+(n?unread[n-1].id+":"+progChangeTitle(unread[n-1]):"")+"|"+(progVisible?1:0);
+  // A lebegő sáv csak láttáig, legfeljebb 30 percig él; a változás
+  // jelölése a Napi programban véglegesen megmarad.
+  const nowBp=bpNow();
+  const bannerFresh=unread.filter(c=>{
+    if(c.changedDate!==nowBp.date) return false;
+    const cm=progMins(c.changedClock); if(cm===null) return true;
+    const age=nowBp.mins-cm; return age>=-2&&age<=30;
+  });
+  const sig=n+"|"+bannerFresh.length+"|"+nowBp.mins+"|"+(n?unread[n-1].id+":"+progChangeTitle(unread[n-1]):"")+"|"+(progVisible?1:0);
   if(sig===progNoticeSig){ syncProgBannerSpace(); return; }
   progNoticeSig=sig;
   // Lebegő jelzés: nem tolja el az oldalt, chatolvasás közben sem ugraszt.
   // Magán a Napi program fülön a kiemelt kártyák és a jelvény mutatják a változást.
-  if(!n||progVisible){ banner.classList.add("hidden"); banner.innerHTML=""; syncProgBannerSpace(); return; }
-  const latest=unread[n-1];
+  if(!bannerFresh.length||progVisible){ banner.classList.add("hidden"); banner.innerHTML=""; syncProgBannerSpace(); return; }
+  const latest=bannerFresh[bannerFresh.length-1];
   const when=latest.changedClock?String(latest.changedClock).slice(0,5):"";
   banner.innerHTML=`<span>🗓️ <strong>${esc(progChangeTitle(latest))}</strong>${when?" · "+esc(when):""}<br>${n>1?n+" programváltozás vár — ":""}Nézd meg, mi változott Réka és Marci napjában.</span><span class="go">Megnézem ›</span>`;
   banner.setAttribute("aria-label",progChangeTitle(latest)+" — megnyitás a Napi programban");
