@@ -3841,7 +3841,7 @@
       "trait": "turelom"
     }
   ],
-  "exportedAtIso": "2026-12-22T21:05:56.021Z",
+  "exportedAtIso": "2026-12-22T23:03:05.766Z",
   "latestMessage": {
     "clock": "16:47:47",
     "date": "2026-12-22",
@@ -4041,7 +4041,7 @@
   "nextTalk": {
     "date": "2026-12-23",
     "time": "07:35",
-    "when": "tomorrow"
+    "when": "today"
   },
   "readerPoll": {
     "closedReasonLabel": null,
