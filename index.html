@@ -1675,8 +1675,10 @@ async function castVote(choice){
 /* ---- Napi program (Réka és Marci valós napja) ---- */
 let programDate=null; // null = a mai napot követi (budapesti idő); jövő sosem választható
 let programSig="";
-let progSeenId=null; // utoljára látott programváltozás azonosítója (eszközönként)
+let progSeenId=null; // régi, legnagyobb látott programváltozás-azonosító (eszközönként)
+let progSeenIds=null; // ténylegesen látott változások: a még rejtett jövőbeli változás később is jelezhet
 try{ const v=localStorage.getItem("eletunknapjai-program-change-seen"); if(v!==null && v!=="") progSeenId=Number(v)||0; }catch(e){}
+try{ const v=JSON.parse(localStorage.getItem("eletunknapjai-program-change-seen-ids")||"null"); if(Array.isArray(v)) progSeenIds=new Set(v.map(Number).filter(Number.isFinite)); }catch(e){}
 let progHighlightIds=new Set(); // ebben a látogatásban kiemelt változások (olvasottként jelölés után is látszanak)
 let progNoticeSig="";
 let progMarkObserver=null;
@@ -1912,6 +1914,92 @@ function progEffectiveStatus(e,sel,now){
   return raw;
 }
 
+/* ---- A jövő kibontakozik ----
+   Az olvasó a múltat és a jelent látja. A hétköznapi jövőbeli program
+   (kipakolás, séta, vacsorakészítés, csendes este stb.) csak a kezdése
+   percében jelenik meg, mintha a nap éppen akkor alakulna így.
+   Kivétel a valóban rögzített kötelezettség: egyeztetett találkozó,
+   munka/munkahelyi megbeszélés, foglalt időpont, jegyes utazás —
+   ezek előre is tudhatók. A belső tervezés ettől még teljes marad. */
+function progIsFixedCommitment(e){
+  if(!e) return false;
+  if(e.fixedCommitment===true||e.isFixed===true||e.fixed===true) return true;
+  const vis=String(e.visibility||e.visibilityKind||e.commitmentKind||e.kind||"").toLowerCase();
+  if(/fixed|commitment|appointment|ticket|meeting|work|rögzített|egyeztetett|jegy/.test(vis)) return true;
+  if(e.fixedCommitment===false||e.isFixed===false||/ordinary|unfold|hétköznapi|kibontakoz/.test(vis)) return false;
+  const hay=((e.title||"")+" "+(e.place||"")+" "+(e.note||"")).toLowerCase();
+  // Jegyes utazás és pályaudvari indulás/érkezés rögzített.
+  if(/vonat|repülő|buszjárat|jegy|felszállás|leszállás|indulás a pályaudvar|érkezés.*pályaudvar|pályaudvar.*(indulás|érkezés|vonat)/.test(hay)) return true;
+  // Egyeztetett találkozó, foglalt időpont, munkahelyi kötelezettség.
+  if(/találkozó|megbeszélés|egyeztetés|értekezlet|időpont|orvos|fogorvos|vizsgálat|tanóra|tanít|előadás|műszak|munkahely|szerkesztőség|levéltári munka|határidős anyag leadása/.test(hay)) return true;
+  return false;
+}
+function progEntryVisible(e,now){
+  if(!e||!e.date) return false;
+  now=now||bpNow();
+  if(e.date<now.date) return true;
+  if(e.date>now.date) return progIsFixedCommitment(e);
+  const st=progMins(e.startTime);
+  if(st!==null&&st<=now.mins) return true;
+  return progIsFixedCommitment(e);
+}
+function progVisibleEntries(list,now){
+  return (Array.isArray(list)?list:[]).filter(e=>progEntryVisible(e,now));
+}
+function progChangeItemVisible(change,item,now){
+  now=now||bpNow();
+  const snap=(item&&item.after)||(item&&item.before)||{};
+  const date=String((item&&item.date)||snap.date||(change&&change.date)||"").slice(0,10);
+  if(!date) return false;
+  if(date<now.date) return true;
+  const probe=Object.assign({},snap,{date,
+    title:snap.title||(item.before&&item.before.title)||"",
+    place:snap.place||(item.before&&item.before.place)||"",
+    note:snap.note||(item.before&&item.before.note)||"",
+    fixedCommitment:snap.fixedCommitment!==undefined?snap.fixedCommitment:(item.before&&item.before.fixedCommitment),
+    visibility:snap.visibility||(item.before&&item.before.visibility)});
+  if(progIsFixedCommitment(probe)) return true;
+  if(date>now.date) return false;
+  // Törölt/elmaradt/átcsúszott hétköznapi elem is csak az eredeti
+  // kezdésekor derül ki: akkor látszik, mi nem történt meg.
+  const orig=progMins((item.before&&item.before.startTime)||snap.startTime);
+  return orig!==null&&orig<=now.mins;
+}
+function progVisibleChange(change,now){
+  if(!change) return null;
+  const items=(Array.isArray(change.items)?change.items:[])
+    .filter(i=>progChangeItemVisible(change,i,now));
+  if(!items.length) return null;
+  if(items.length===(Array.isArray(change.items)?change.items.length:0)) return change;
+  // Vegyes változásnál a cím/összefoglaló/ok a még rejtett elemet is
+  // elárulhatná, ezért csak a látható részből származik.
+  return Object.assign({},change,{
+    items,
+    headline:items.length===1?(items[0].headline||"Változott a nap menete"):"Változott a nap menete",
+    summary:items.map(i=>i.headline||"").filter(Boolean).join(" · "),
+    reason:""
+  });
+}
+function progStripFutureOrdinaryText(text,cid){
+  let t=String(text||"").trim();
+  if(!t) return t;
+  const now=bpNow();
+  const future=((D&&D.schedules)||[]).filter(e=>e&&e.characterId===cid&&e.date===now.date
+    &&progMins(e.startTime)!==null&&progMins(e.startTime)>now.mins&&!progIsFixedCommitment(e));
+  if(!future.length) return t;
+  const clauses=t.split(/(?<=[.;])\s+|,\s+(?=\d{1,2}:\d{2}\b)/);
+  const kept=clauses.filter(cl=>{
+    const low=cl.toLowerCase();
+    return !future.some(e=>{
+      const clock=String(e.startTime).slice(0,5);
+      const title=progShortText(e.title||"").toLowerCase();
+      return (clock&&low.includes(clock))||(title&&title.length>5&&low.includes(title));
+    });
+  });
+  t=kept.join(", ").replace(/\s{2,}/g," ").replace(/,\s*$/,"").trim();
+  return t;
+}
+
 /* ---- Élő jelenlét és apró életjelek ----
    A jelenlét a valós programból, az utolsó üzenetből és a budapesti
    időből következik; ha az élő adat külön jelenlétet ad, azt részesítjük
@@ -2142,7 +2230,8 @@ function exportedPresence(cid){
   const state=map[String(row.state).toLowerCase()]; if(!state) return null;
   const seen=presSeenOf(row);
   return {state,lastSeen:seen?progClock(seen.mins):"",seen,
-    note:progShortText(row.note||""),activity:progShortText(row.activity||"")};
+    note:progStripFutureOrdinaryText(progShortText(row.note||""),cid),
+    activity:progStripFutureOrdinaryText(progShortText(row.activity||""),cid)};
 }
 /* ---- Jelenlét-származtatás ----
    Az exportált jelenlét lemaradhat (pl. az utolsó üzenetnél ragad, miközben
@@ -2308,7 +2397,7 @@ function gapsToday(cid){
   const now=bpNow();
   const mine=((D&&D.schedules)||[]).filter(e=>e&&e.characterId===cid&&e.date===now.date&&e.status!=="cancelled"&&e.status!=="canceled"&&e.status!=="missed");
   const prev=mine.filter(e=>{const en=progMins(e.endTime);return en!==null&&en<=now.mins;}).pop()||null;
-  const next=mine.find(e=>progMins(e.startTime)!==null&&progMins(e.startTime)>now.mins)||null;
+  const next=mine.find(e=>progMins(e.startTime)!==null&&progMins(e.startTime)>now.mins&&progIsFixedCommitment(e))||null;
   return {hasToday:mine.length>0,prev,next};
 }
 function presPresentActivity(cid,exp,cur,sign,reason){
@@ -2338,7 +2427,7 @@ function presPresentActivity(cid,exp,cur,sign,reason){
   // Programelem-közti résben a lemaradt exportált tevékenység (pl. „a boltban
   // van” a bevásárlás vége után) nem „most”: átmenetet mutatunk a programból.
   const gap=gapsToday(cid);
-  if(gap.hasToday&&gap.prev&&gap.next) return doingNowText(cid);
+  if(gap.hasToday&&gap.prev) return doingNowText(cid);
   if(raw&&!/programok között|két program között/i.test(raw)&&!pastAwkward.test(raw.toLowerCase())){
     const cleaned=progNoteForStatus(raw,"current").replace(/\.$/,"");
     if(cleaned&&cleaned.length>2&&!/^éppen\s+(utazik|dolgozik|pihen)$/i.test(cleaned)) return cleaned;
@@ -2482,7 +2571,7 @@ function gapContextOf(cid){
   const mine=((D&&D.schedules)||[]).filter(e=>e&&e.characterId===cid&&e.date===now.date&&e.status!=="cancelled"&&e.status!=="canceled"&&e.status!=="missed")
     .sort((a,b)=>(progMins(a.startTime)||0)-(progMins(b.startTime)||0));
   const prev=mine.filter(e=>{const en=progMins(e.endTime),st=progMins(e.startTime);return (en!==null?en:st)!==null&&(en!==null?en:st)<=now.mins;}).pop()||null;
-  const next=mine.find(e=>progMins(e.startTime)!==null&&progMins(e.startTime)>now.mins)||null;
+  const next=mine.find(e=>progMins(e.startTime)!==null&&progMins(e.startTime)>now.mins&&progIsFixedCommitment(e))||null;
   return {prev,next,now};
 }
 function gapDoingText(cid){
@@ -2494,14 +2583,17 @@ function gapDoingText(cid){
   if(/keleti/.test(hay)&&/vonat/.test(hay)) return `a Keleti pályaudvaron várja a ${nextClock}-ös vonatot`;
   if(/pályaudvar/.test(hay)&&/vonat/.test(hay)) return `a pályaudvaron várja a ${nextClock}-ös vonatot`;
   const nextLow=nextTitle?nextTitle.charAt(0).toLowerCase()+nextTitle.slice(1):"";
-  if(/bevásárl|piac|bolt/.test((prevTitle+" "+prevPlace).toLowerCase())&&/otthon/.test(nextPlace.toLowerCase())&&next)
-    return huProofread(`hazafelé tart, ${nextClock}-tól ${nextLow}`);
+  if(/bevásárl|piac|bolt/.test((prevTitle+" "+prevPlace).toLowerCase())){
+    if(next&&/otthon/.test(nextPlace.toLowerCase()))
+      return huProofread(`hazafelé tart, ${nextClock}-tól ${nextLow}`);
+    return "hazafelé tart, néha a telefonjára pillant";
+  }
   if(/otthon/.test(prevPlace.toLowerCase())||/otthon/.test(nextPlace.toLowerCase())){
     if(next) return huProofread(`otthon van, ${nextClock}-tól ${nextLow}`);
-    return "otthon van, csendes este";
+    return "otthon van, készülődik";
   }
   if(prevPlace&&next) return huProofread(`${huPlacePhrase(prevPlace)}, ${nextClock}-tól ${nextLow}`);
-  if(prevPlace) return huProofread(huPlacePhrase(prevPlace));
+  if(prevPlace) return huProofread(huPlacePhrase(prevPlace)+", készülődik");
   if(next) return huProofread(`${nextClock}-tól ${nextLow}`);
   return "otthon van";
 }
@@ -2580,7 +2672,10 @@ function lifeSignOf(cid){
   const exported=((D&&Array.isArray(D.lifeSigns))?D.lifeSigns:[])
     .filter(x=>x&&(x.characterId===cid||x.id===cid)&&(!x.date||x.date===now.date))
     .sort((a,b)=>String(a.clock||"").localeCompare(String(b.clock||""))).pop();
-  if(exported&&exported.text) return progShortText(exported.text);
+  if(exported&&exported.text){
+    const clean=progStripFutureOrdinaryText(progShortText(exported.text),cid);
+    if(clean) return clean;
+  }
   const cur=currentEntryOf(cid);
   if(!cur){
     if(now.mins>=23*60+30||now.mins<6*60+30) return "alszik, a telefonja csendben van";
@@ -2646,30 +2741,43 @@ function lifeSignDisplayOf(cid){
   return cleaned;
 }
 function progNotifyChanges(){
+  // Csak a már látható elemek változása jelezhet: a hétköznapi jövőbeli
+  // program változása a kezdésekor derül ki, a rögzítetté azonnal.
   return ((D&&Array.isArray(D.scheduleChanges))?D.scheduleChanges:[])
     .filter(c=>c&&c.notify===true&&Number.isFinite(Number(c.id)))
+    .map(c=>progVisibleChange(c)).filter(Boolean)
     .slice().sort((a,b)=>Number(a.id)-Number(b.id));
 }
-function progSaveSeen(){ try{ localStorage.setItem("eletunknapjai-program-change-seen",String(progSeenId)); }catch(e){} }
+function progSaveSeen(){
+  try{ localStorage.setItem("eletunknapjai-program-change-seen",String(progSeenId)); }catch(e){}
+  try{ if(progSeenIds) localStorage.setItem("eletunknapjai-program-change-seen-ids",JSON.stringify([...progSeenIds])); }catch(e){}
+}
 function progEnsureBaseline(){
   // Első látogatáskor nem árasztjuk el az olvasót a korábbi változásokkal:
-  // csak a mai legutóbbi változás marad olvasatlan (felfedezhető), a régebbiek alapállapotba kerülnek.
-  if(progSeenId!==null||!D||!Array.isArray(D.scheduleChanges)) return;
+  // csak a mai legutóbbi látható változás marad olvasatlan. A látott
+  // azonosítók halmaza miatt egy még rejtett jövőbeli változás a
+  // kibontakozásakor is jelez, akkor is, ha közben újabb változást látott.
+  if(!D||!Array.isArray(D.scheduleChanges)) return;
   const list=progNotifyChanges();
-  if(!list.length){ progSeenId=0; progSaveSeen(); return; }
-  const latest=list[list.length-1], today=bpNow().date;
-  if(latest.changedDate===today||latest.date===today){
-    const prev=list.filter(c=>Number(c.id)<Number(latest.id)).pop();
-    progSeenId=prev?Number(prev.id):Math.max(0,Number(latest.id)-1);
-  }else{
-    progSeenId=Number(latest.id);
+  if(progSeenIds===null){
+    progSeenIds=new Set();
+    if(progSeenId!==null){
+      for(const c of list) if(Number(c.id)<=progSeenId) progSeenIds.add(Number(c.id));
+    }else if(list.length){
+      const latest=list[list.length-1], today=bpNow().date;
+      for(const c of list){
+        if(Number(c.id)===Number(latest.id)&&(latest.changedDate===today||latest.date===today)) continue;
+        progSeenIds.add(Number(c.id));
+      }
+      progSeenId=list.length?Number(list[list.length-1].id):0;
+    }else progSeenId=0;
+    progSaveSeen();
   }
-  progSaveSeen();
 }
 function progUnreadChanges(){
   progEnsureBaseline();
-  if(progSeenId===null) return [];
-  return progNotifyChanges().filter(c=>Number(c.id)>progSeenId);
+  if(progSeenIds===null) return [];
+  return progNotifyChanges().filter(c=>!progSeenIds.has(Number(c.id)));
 }
 function progHighlightedChanges(){
   const ids=new Set([...progHighlightIds,...progUnreadChanges().map(c=>Number(c.id))]);
@@ -2718,7 +2826,13 @@ function renderProgramChangeNotice(){
   syncProgBannerSpace();
 }
 function markProgSeenUpTo(id){
-  if(progSeenId===null||Number(id)>progSeenId){ progSeenId=Number(id); progSaveSeen(); }
+  progEnsureBaseline();
+  if(progSeenIds===null) progSeenIds=new Set();
+  for(const c of progNotifyChanges())
+    if(Number(c.id)<=Number(id)) progSeenIds.add(Number(c.id));
+  progSeenIds.add(Number(id));
+  if(progSeenId===null||Number(id)>progSeenId) progSeenId=Number(id);
+  progSaveSeen();
   renderProgramChangeNotice();
 }
 function openProgramChanges(){
@@ -2730,7 +2844,7 @@ function openProgramChanges(){
   }
   unread.forEach(c=>progHighlightIds.add(Number(c.id)));
   const today=bpNow().date;
-  const dates=unread.map(c=>c.date).filter(d=>d&&d<=today).sort();
+  const dates=unread.map(c=>c.date).filter(d=>d&&d<=today).sort(); // rögzített holnapi változás a mai oldalon is látszik
   programDate=dates.length?(dates[0]===today?null:dates[0]):null;
   switchTab("program");
   renderProgram();
@@ -2801,7 +2915,7 @@ function progChangeSummaryHtml(changes,sel,entryIds){
     const items=Array.isArray(c.items)?c.items:[];
     const primary=items.filter(i=>!i.cascade), cascade=items.filter(i=>i.cascade);
     const when=[c.changedDate&&c.changedDate!==sel?huDate(c.changedDate):"",c.changedClock?String(c.changedClock).slice(0,5):""].filter(Boolean).join(" · ");
-    const futureNote=c.date&&c.date>today?` · ${esc(huDate(c.date))} (tervezett nap)`:"";
+    const futureNote=c.date&&c.date>today?` · ${esc(huDate(c.date))} (rögzített program)`:"";
     html+=`<div class="progchange-summary"><h3>${esc(progChangeTitle(c))}</h3>${when||futureNote?`<div class="progchange-when">${esc(when)}${futureNote}</div>`:""}`;
     if(c.reason&&progStripPlanDisclaimer(c.reason)) html+=`<div class="progchange-reason2">Ok: ${esc(progShortText(c.reason))}</div>`;
     const group=(list,label,cls)=>{
@@ -2823,7 +2937,7 @@ function progChangeSummaryHtml(changes,sel,entryIds){
     for(const i of items){
       const inList=entryIds.has(Number(i.entryId))&&(i.date||c.date)===sel;
       if(inList) continue;
-      if(c.date!==sel && !(sel===today&&c.date>today)) continue;
+      if(c.date!==sel && !(sel===today&&c.date>today)) continue; // csak rögzített jövőbeli lehet itt
       const name=progShortName(i.characterId||i.characterName||"");
       html+=`<div class="progchange-orphan"><div class="progchange-orphan-title">${esc(name?name+": ":"")}${esc(progItemTitle(i))}</div>${progChangeCardHtml(c,i)}</div>`;
     }
@@ -2835,13 +2949,14 @@ function renderProgram(){
   const box=$("programBox"); if(!box) return;
   const now=bpNow(), today=now.date;
   const windowFrom=(D&&D.scheduleWindowFrom)||"";
-  const all=((D&&Array.isArray(D.schedules))?D.schedules:[])
-    .filter(e=>e&&e.date&&e.date<=today&&(!windowFrom||e.date>=windowFrom));
-  // Csak mai és korábbi napok; jövőbeli bejegyzés akkor sem látszik, ha az adatban lenne.
+  const all=progVisibleEntries((D&&Array.isArray(D.schedules))?D.schedules:[],now)
+    .filter(e=>(!windowFrom||e.date>=windowFrom));
+  // Múlt és jelen, plusz a rögzített kötelezettségek előre. A hétköznapi
+  // jövőbeli program csak a kezdése percében bontakozik ki.
   const dates=[...new Set(all.map(e=>e.date))].sort();
   if(!dates.includes(today)) dates.push(today);
   dates.sort();
-  let sel=programDate&&programDate<=today?programDate:today;
+  let sel=programDate&&dates.includes(programDate)?programDate:today;
   if(!dates.includes(sel)) sel=dates.filter(d=>d<sel).pop()||today;
   const idx=dates.indexOf(sel);
   const entries=all.filter(e=>e.date===sel)
@@ -2865,17 +2980,17 @@ function renderProgram(){
     }
   }
   let html=`<div class="proghead"><h2>Napi program</h2></div>
-  <p class="progintro">Réka és Marci napja, ahogy valójában alakul — élőben, a nap 24 órájában. Az elmaradt, átcsúszott és törölt programok is látszanak, az okukkal együtt.</p>${isToday&&bpWeatherMinimalText()?`<p class="bpconditions">${esc(bpWeatherMinimalText())}</p>`:""}${isToday?bpConditionsDetailsHtml():""}
+  <p class="progintro">Réka és Marci napja, ahogy valójában alakul — élőben, a nap 24 órájában. A nap menet közben bontakozik ki; előre csak a rögzített találkozók, munka, egyeztetett időpontok és jegyes utazások látszanak. Az elmaradt, átcsúszott és törölt programok is megjelennek, az okukkal együtt.</p>${isToday&&bpWeatherMinimalText()?`<p class="bpconditions">${esc(bpWeatherMinimalText())}</p>`:""}${isToday?bpConditionsDetailsHtml():""}
   <div class="prognav">
     <button type="button" id="progPrev" ${idx<=0?"disabled":""} aria-label="Előző nap">‹ Előző nap</button>
     <span class="progdate">${esc(huDate(sel))}${isToday?'<span class="matag">ma</span>':""}</span>
     <button type="button" id="progToday" ${isToday?"disabled":""}>Ma</button>
     <button type="button" id="progNext" ${idx>=dates.length-1?"disabled":""} aria-label="Következő nap">Következő nap ›</button>
   </div>
-  <p class="prognote">Csak a mai és a korábbi napok programja látható — a jövő még nem dőlt el.</p>`;
+  <p class="prognote">${sel>today?"Ezen a napon előre csak a rögzített programok látszanak — a többi majd akkor alakul ki.":isToday?"A mai nap még alakul: a hétköznapi programok a kezdésükkor jelennek meg.":""}</p>`;
   html+=progChangeSummaryHtml(highlighted,sel,entryIds);
   if(!entries.length){
-    html+=`<p class="progempty">${isToday?"A mai program még nem állt össze — nézz vissza kicsit később.":"Erre a napra nincs rögzített program."}</p>`;
+    html+=`<p class="progempty">${isToday?"A mai nap még csak most alakul — nézz vissza kicsit később.":"Erre a napra nincs rögzített program."}</p>`;
   }else{
     const order=["reka","marcell"];
     const ids=[...new Set(entries.map(e=>e.characterId))].sort((a,b)=>{
@@ -2895,7 +3010,7 @@ function renderProgram(){
         for(const e of mine){
           const st=progMins(e.startTime);
           if(st===null||st<=now.mins) continue;
-          const es=progEffectiveStatus(e,sel,now); if(es==="planned"||es==="shifted"){ nextId=e.id; break; }
+          const es=progEffectiveStatus(e,sel,now); if((es==="planned"||es==="shifted")&&progIsFixedCommitment(e)){ nextId=e.id; break; }
         }
       }
       const ch=charOf(cid), shortName=progShortName(cid);
@@ -2935,7 +3050,7 @@ function renderProgram(){
         html+=`<li class="progitem st-${esc(effStatus)}${e.id===nowId?" is-now":""}${e.id===nextId?" is-next":""}${changed.length?" is-changed":""}" data-entry-id="${esc(e.id)}">
           <span class="ptime">${time}</span>
           <div class="pbody">
-            <div class="ptitle">${esc(progShortText(e.title||""))}<span class="pill ${pillCls}">${esc(st)}</span>${e.id===nowId?'<span class="nowtag">Most</span>':""}${e.id===nextId?'<span class="nexttag">Következik</span>':""}</div>
+            <div class="ptitle">${esc(progShortText(e.title||""))}<span class="pill ${pillCls}">${esc(st)}</span>${e.id===nowId?'<span class="nowtag">Most</span>':""}${e.id===nextId?'<span class="nexttag">Rögzített</span>':""}</div>
             ${e.place?`<div class="pmeta">📍 ${esc(progShortText(e.place))}${/pályaudvar|állomás|tér|utca|út|körút|piac|belváros|duna-part/i.test(e.place)?` · <a href="https://www.openstreetmap.org/search?query=${encodeURIComponent(progShortText(e.place)+" Budapest")}" target="_blank" rel="noopener">térkép</a>`:""}</div>`:""}
             ${note?`<div class="pmeta">${esc(note)}</div>`:""}
             ${statusReason?`<div class="preason">Ok: ${esc(statusReason)}</div>`:""}
