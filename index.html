@@ -364,6 +364,13 @@ html[data-theme="sotet"] .progchange-summary h3,html[data-theme="ejfel"] .progch
 .presenceline{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:-2px 0 10px;color:var(--muted);font-size:13.5px;line-height:1.4}
 .lifesign{color:var(--text);font-style:italic}
 .bpconditions{text-align:center;color:var(--muted);font-size:13.5px;margin:2px 8px 10px;line-height:1.45}
+.bpdetails{text-align:center;color:var(--muted);font-size:13px;margin:-4px 8px 12px;line-height:1.5}
+.bpdetails summary{cursor:pointer;color:var(--accent);font-size:12.5px;list-style:none}
+.bpdetails summary::-webkit-details-marker{display:none}
+.bpdetails summary::after{content:" ▾"}
+.bpdetails[open] summary::after{content:" ▴"}
+.bpdetails p{margin:6px auto 0;max-width:640px}
+.bpdetails a{color:var(--accent)}
 .card .presenceline{justify-content:center}
 @media(max-width:430px){.livenotice{margin-left:6px;margin-right:6px;padding:9px 10px}.livenotice .livetitle{font-size:14px}.presencechip{font-size:12.5px}}
 @media(prefers-reduced-motion:reduce){.pdot.typing{animation:none}}
@@ -1921,6 +1928,28 @@ function bpWeatherText(){
   parts.push(moonText()); const dn=dayNoteText(); if(dn) parts.push(dn); const tr=transportText(); if(tr) parts.push(tr);
   return parts.join(" · ");
 }
+/* A budapesti körülményeket (időjárás, napkelte/nyugta, hold, névnap,
+   levegő/pollen, árfolyam, program, ajánló, közlekedés) mindig tudjuk és
+   a történet generálása használja őket, de alapból csak egy rövid, finom
+   sor látszik; a részletek lenyitva érhetők el. Közlekedési zavar csak
+   akkor kerül az alap sorba, ha Rékát vagy Marcit ténylegesen érinti. */
+function bpWeatherMinimalText(){
+  const full=bpWeatherText(); if(!full) return "";
+  const first=full.split(" · ")[0];
+  const tr=transportText();
+  return tr?first+" · "+tr:first;
+}
+let bpDetailsOpen=false;
+function bpConditionsDetailsHtml(){
+  const full=bpWeatherText(), extras=bpExtrasHtml();
+  const rest=full?full.split(" · ").slice(1)
+    .filter(s=>!/^közlekedés:/.test(s)&&!/^Data source:/.test(s)).join(" · "):"";
+  const parts=[];
+  if(rest) parts.push(esc(rest));
+  if(extras) parts.push(extras);
+  if(!parts.length) return "";
+  return `<details class="bpdetails"${bpDetailsOpen?" open":""}><summary>Budapest ma — részletek</summary><p>${parts.join(" · ")}</p></details>`;
+}
 function lastMessageOf(cid){
   let best=null;
   for(const ep of ((D&&D.episodes)||[])) for(const m of (ep.messages||[])){
@@ -2281,7 +2310,7 @@ function renderProgram(){
     }
   }
   let html=`<div class="proghead"><h2>Napi program</h2></div>
-  <p class="progintro">Réka és Marci napja, ahogy valójában alakul — élőben, a nap 24 órájában. Az elmaradt, átcsúszott és törölt programok is látszanak, az okukkal együtt.</p>${isToday&&bpWeatherText()?`<p class="bpconditions">${esc(bpWeatherText())}</p>`:""}${isToday?`<p class="bpconditions">${bpExtrasHtml()}</p>`:""}
+  <p class="progintro">Réka és Marci napja, ahogy valójában alakul — élőben, a nap 24 órájában. Az elmaradt, átcsúszott és törölt programok is látszanak, az okukkal együtt.</p>${isToday&&bpWeatherMinimalText()?`<p class="bpconditions">${esc(bpWeatherMinimalText())}</p>`:""}${isToday?bpConditionsDetailsHtml():""}
   <div class="prognav">
     <button type="button" id="progPrev" ${idx<=0?"disabled":""} aria-label="Előző nap">‹ Előző nap</button>
     <span class="progdate">${esc(huDate(sel))}${isToday?'<span class="matag">ma</span>':""}</span>
@@ -2365,6 +2394,8 @@ function renderProgram(){
   const progVisible=!$("tab-program").classList.contains("hidden");
   const keepY=window.scrollY;
   box.innerHTML=html;
+  const bpDet=box.querySelector(".bpdetails");
+  if(bpDet) bpDet.addEventListener("toggle",()=>{ bpDetailsOpen=bpDet.open; });
   if(progVisible&&Math.abs(window.scrollY-keepY)>1) window.scrollTo(0,keepY); // percenkénti frissítés sem ugraszt
   const prev=$("progPrev"), next=$("progNext"), tod=$("progToday");
   if(prev) prev.onclick=()=>{ if(idx>0){ programDate=dates[idx-1]; renderProgram(); } };
