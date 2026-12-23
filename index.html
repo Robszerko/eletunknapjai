@@ -1370,6 +1370,85 @@ function ensureEpHead(m){
     if(chatView.mode==="today") renderTodayBanner();
   }
 }
+/* ---- Üzenetritmus (pacing) ----
+   Az üzenet előtt két külön szakasz van: várakozás (nincs „éppen ír”
+   jelző — a másik olvas, gondolkodik, vár, ránéz a telefonra) és csak
+   utána a tényleges gépelés. A várakozás az üzenetek órája közti
+   különbségből jön, tömörítve: élő követésnél hiteles szünet, késve
+   nyitva / felhalmozódásnál nem játszunk vissza perceket. Aki élőben
+   követ, annak üzenet nem jelenik meg érdemben az órája előtt. */
+function prevMsgOf(m){
+  const ep=(D&&D.episodes||[]).find(e=>e.id===m.epId);
+  if(!ep) return null;
+  const ms=(ep.messages||[]).filter(x=>x.id<m.id);
+  return ms.length?ms[ms.length-1]:null;
+}
+function pacingPlan(m,prev,backlog,opts){
+  opts=opts||{};
+  const rand=opts.rand||Math.random, nowMs=opts.nowMs||Date.now();
+  const c=charOf(m.speaker);
+  const tense=/feszült|sért|izgat|bizonytalan|szomorú|harag|bosszús/i.test((c&&c.mood)||"");
+  const len=(m.text||"").length;
+  const speed=backlog>=6?.45:backlog>=3?.65:1;
+  let typeMs=m.kind==="image"?1900:m.kind==="voice"?Math.min(4000,1500+len*15)
+    :Math.min(6500,Math.max(1200,1000+len*30))*(tense?1.25:1);
+  typeMs*=speed;
+  // Órakülönbség az előző üzenethez képest (másodperc), ha ismert.
+  let gapSec=null, clockMs=null;
+  const epDate=m.date||((D&&D.episodes||[]).find(e=>e.id===m.epId)||{}).date;
+  clockMs=bpEpochMs(epDate,m.clock);
+  if(prev){
+    const prevMs=bpEpochMs(epDate,prev.clock);
+    if(clockMs!==null&&prevMs!==null) gapSec=Math.max(0,(clockMs-prevMs)/1000);
+  }
+  const prevText=String((prev&&prev.text)||"");
+  const sameSpeaker=!!prev&&prev.speaker===m.speaker;
+  // Várakozós helyzet: kérdés, pont-kérés, érzelmileg töltött sor után
+  // ugyanaz ír újra — előbb vár, ránéz, csak aztán ír (Marcellnál
+  // különösen, ha Réka csendes/elfoglalt; Rékánál ugyanígy természetes).
+  const waitingCue=/\?\s*$/.test(prevText.trim())
+    ||/(^|\s)(pont|csillag|jel)\b[^.!?]{0,30}(\?|kér|küld|adj)/i.test(prevText)
+    ||/^[.·•*]\s*$/.test(prevText.trim())
+    ||/(hiányz|szeret|félek|aggód|harag|bocsánat|sajnál|csend|várok|itt vagy)/i.test(prevText);
+  let floorSec;
+  if(!prev) floorSec=2+rand()*2.5;                       // beszélgetés eleje
+  else if(sameSpeaker&&waitingCue) floorSec=16+rand()*16; // várakozás, majd újraír: ~16–32 mp
+  else if(sameSpeaker) floorSec=5.5+rand()*5;             // gyors folytatás: ~5,5–10,5 mp
+  else floorSec=8+rand()*8;                               // váltás: olvasás+gondolkodás ~8–16 mp
+  // A valós órakülönbség tömörítve: rövid szünet közel valós, hosszú
+  // szünet erősen rövidül, hogy a felzárkózás ne tartson perceket.
+  let totalSec=floorSec;
+  if(gapSec!==null){
+    const compressed=gapSec<=20?gapSec:20+(gapSec-20)*.35;
+    totalSec=Math.max(floorSec,Math.min(compressed,45));
+  }
+  if(backlog>=6) totalSec=Math.min(totalSec,4.5);
+  else if(backlog>=3) totalSec=Math.min(totalSec,9);
+  let waitMs=Math.max(0,totalSec*1000-typeMs);
+  // Élő követés (kevés sorban álló): az üzenet ne jelenjen meg érdemben
+  // az órája előtt — a várakozás kitölti a különbséget, gépelés nélkül.
+  // Felhalmozódásnál (késve nyitott oldal) tömörítve zárkózunk fel.
+  if(clockMs!==null&&backlog<=2){
+    const untilClock=clockMs-nowMs;
+    if(untilClock>2000&&untilClock<=120000)
+      waitMs=Math.max(waitMs,untilClock-typeMs);
+  }
+  const restart=len>40&&backlog<3&&rand()<(tense?.3:.08);
+  return {waitMs:Math.round(waitMs),typeMs:Math.round(typeMs),restart,speed,gapSec,totalSec};
+}
+async function pacingSleep(ms){
+  // Szakaszosan alszunk: ha közben felhalmozódik a sor, a hosszú
+  // várakozás lerövidül; ha az olvasó elmegy, a sor megmarad.
+  let remaining=ms;
+  while(remaining>0){
+    if(!canPlay()) return false;
+    if(revealQueue.length>=6) remaining=Math.min(remaining,1200);
+    else if(revealQueue.length>=3) remaining=Math.min(remaining,4000);
+    const step=Math.min(500,remaining);
+    await sleep(step); remaining-=step;
+  }
+  return canPlay();
+}
 async function playQueue(){
   if(revealing || !revealQueue.length) return;
   if(!canPlay()){ renderUnread(); return; }
@@ -1382,24 +1461,28 @@ async function playQueue(){
     if(!canPlay()) break;
     const m=revealQueue[0];
     ensureEpHead(m);
-    const c=charOf(m.speaker);
-    const tense=/feszült|sért|izgat|bizonytalan|szomorú|harag|bosszús/i.test((c&&c.mood)||"");
-    const len=(m.text||"").length;
     const backlog=revealQueue.length;
-    const speed=backlog>=6?.45:backlog>=3?.65:1;
-    let typeMs=m.kind==="image"?1900:m.kind==="voice"?Math.min(4000,1500+len*15)
-      :Math.min(6500,Math.max(1200,1000+len*30))*(tense?1.25:1);
-    typeMs*=speed;
-    const restart=len>40 && backlog<3 && Math.random()<(tense?.3:.08);
+    const plan=pacingPlan(m,prevMsgOf(m),backlog);
+    const typeMs=plan.typeMs, speed=plan.speed;
+    // Várakozási szakasz: nincs „éppen ír” — csend van, ahogy az
+    // életben, amíg a másik olvas/vár/gondolkodik. A jelző helye
+    // foglalt marad, az oldal nem ugrál.
+    $("typing").innerHTML=""; typingSpeakerName="";
+    if(forcePlay||followLive) scrollChatToEnd(true); else updateNewMsgPill();
+    if(plan.waitMs>0 && !(await pacingSleep(plan.waitMs))) break;
+    if(!canPlay()) break;
+    // Gépelési szakasz: csak most jelenik meg az „éppen ír”.
     typingSpeakerName=nameOf(m.speaker).split(" ").pop();
     $("typing").innerHTML=typingHtml(m);
     if(forcePlay||followLive) scrollChatToEnd(true); else updateNewMsgPill();
-    if(restart){
+    if(plan.restart){
       await sleep(typeMs*.45);
       if(!canPlay()){ $("typing").innerHTML=""; typingSpeakerName=""; break; }
-      const tEl=$("typing").firstElementChild; if(tEl) tEl.classList.add("ghost"); // helye marad, csak elhalványul
-      await sleep(700+Math.random()*800);
-      if(!canPlay()){ $("typing").innerHTML=""; typingSpeakerName=""; break; }
+      // Kitörli és újrakezdi: a szünetben nincs gépelésjelző.
+      $("typing").innerHTML=""; typingSpeakerName="";
+      await sleep(900+Math.random()*1400);
+      if(!canPlay()) break;
+      typingSpeakerName=nameOf(m.speaker).split(" ").pop();
       $("typing").innerHTML=typingHtml(m);
       await sleep(typeMs*.55);
     }else await sleep(typeMs);
