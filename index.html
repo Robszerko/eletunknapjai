@@ -1326,7 +1326,10 @@ function readerStatus(){
   const raw=(D&&D.readerStatus)||{};
   const mode=["normal","strained","conflict"].includes(raw.mode)?raw.mode:inferredMode();
   const until=minutesUntilNext();
-  const label=typeof raw.label==="string"?raw.label.trim():"";
+  // Ok-okozati állítás nélkül: az utazás tény, a csend oka nem biztos.
+  const label=(typeof raw.label==="string"?raw.label.trim():"")
+    .replace(/,\s*ezért csendesebb a chat\.?/i,".")
+    .replace(/\s*ezért csendesebb a chat\.?/i,".");
   const diary=diaryPendingInfo(raw,label,until);
   const imminent=mode==="normal"&&!diary.pending&&until!==null&&until<=30&&until>=-180;
   return {mode,imminent,label,until,diaryPending:diary.pending,labelDiary:diary.labelDiary};
