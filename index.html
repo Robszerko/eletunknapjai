@@ -1337,9 +1337,19 @@ function readerStatus(){
   const label=(typeof raw.label==="string"?raw.label.trim():"")
     .replace(/,\s*ezért csendesebb a chat\.?/i,".")
     .replace(/\s*ezért csendesebb a chat\.?/i,".");
-  const diary=diaryPendingInfo(raw,label,until);
+  // Békülékeny zárás után a „feszült csend… akár éjjel is” túl erős:
+  // enyhébb, bizonytalan szöveg, éjjeli ígéret nélkül.
+  let softLabel=label;
+  if(mode==="strained"&&/akár éjjel/i.test(label)){
+    const eps=[...((D&&D.episodes)||[])].filter(e=>e&&hasMsgs(e));
+    const last=eps.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||(epLastId(a)-epLastId(b))).pop();
+    const tail=last?last.messages.slice(-3).map(m=>m.text||"").join(" ").toLowerCase():"";
+    if(/nem haragszom|köszönöm|bocsánat|sajnálom|jó utat|jó pihenést/.test(tail)&&!/haragszom rád|dühös|sértett/.test(tail.replace(/nem haragszom/g,"")))
+      softLabel="Csendesebb közöttük. Nem tudni, mikor írnak újra.";
+  }
+  const diary=diaryPendingInfo(raw,softLabel,until);
   const imminent=mode==="normal"&&!diary.pending&&until!==null&&until<=30&&until>=-180;
-  return {mode,imminent,label,until,diaryPending:diary.pending,labelDiary:diary.labelDiary};
+  return {mode,imminent,label:softLabel,until,diaryPending:diary.pending,labelDiary:diary.labelDiary};
 }
 function nextTalkText(){
   const st=readerStatus();
@@ -2257,6 +2267,13 @@ function presLifeSignsToday(cid,now){
     .filter(x=>x.seen&&x.seen.today&&x.seen.mins<=now.mins)
     .sort((a,b)=>a.seen.mins-b.seen.mins);
 }
+function gapsToday(cid){
+  const now=bpNow();
+  const mine=((D&&D.schedules)||[]).filter(e=>e&&e.characterId===cid&&e.date===now.date&&e.status!=="cancelled"&&e.status!=="canceled"&&e.status!=="missed");
+  const prev=mine.filter(e=>{const en=progMins(e.endTime);return en!==null&&en<=now.mins;}).pop()||null;
+  const next=mine.find(e=>progMins(e.startTime)!==null&&progMins(e.startTime)>now.mins)||null;
+  return {hasToday:mine.length>0,prev,next};
+}
 function presPresentActivity(cid,exp,cur,sign,reason){
   let raw=exp?exp.activity:"";
   // Órákkal korábbi életjelhez tartozó exportált tevékenység nem „most”.
@@ -2281,6 +2298,10 @@ function presPresentActivity(cid,exp,cur,sign,reason){
   if(conn) return conn;
   const pastAwkward=/pillantott|ránézett|megnézte|felszállt|elindult|megérkezett|leült|megitta|megette|befejezte|elkezdte|felkelt|lefeküdt|tartott|nyújtózott|dolgozott|sétált|olvasott|pihent|aludt|evett|ivott/;
   if(cur) return doingNowText(cid); // a mai program a friss forrás, nem a lemaradt export
+  // Programelem-közti résben a lemaradt exportált tevékenység (pl. „a boltban
+  // van” a bevásárlás vége után) nem „most”: átmenetet mutatunk a programból.
+  const gap=gapsToday(cid);
+  if(gap.hasToday&&gap.prev&&gap.next) return doingNowText(cid);
   if(raw&&!/programok között|két program között/i.test(raw)&&!pastAwkward.test(raw.toLowerCase())){
     const cleaned=progNoteForStatus(raw,"current").replace(/\.$/,"");
     if(cleaned&&cleaned.length>2&&!/^éppen\s+(utazik|dolgozik|pihen)$/i.test(cleaned)) return cleaned;
@@ -2435,6 +2456,8 @@ function gapDoingText(cid){
   const hay=(prevTitle+" "+prevPlace+" "+nextTitle+" "+nextPlace).toLowerCase();
   if(/keleti/.test(hay)&&/vonat/.test(hay)) return `a Keleti pályaudvaron várja a ${nextClock}-ös vonatot`;
   if(/pályaudvar/.test(hay)&&/vonat/.test(hay)) return `a pályaudvaron várja a ${nextClock}-ös vonatot`;
+  if(/bevásárl|piac|bolt/.test((prevTitle+" "+prevPlace).toLowerCase())&&/otthon/.test(nextPlace.toLowerCase())&&next)
+    return `hazafelé tart, a ${nextClock}-kor kezdődő „${nextTitle}” programra készülődik`;
   if(/otthon/.test(prevPlace.toLowerCase())||/otthon/.test(nextPlace.toLowerCase())){
     if(next) return `otthon van, a ${nextClock}-kor kezdődő „${nextTitle}” programra készülődik`;
     return "otthon van, csendes este";
