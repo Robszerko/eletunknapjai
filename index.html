@@ -303,6 +303,47 @@ html[data-theme="tenger"] .nexttalk.conflict,html[data-theme="naplemente"] .next
 .progempty{text-align:center;color:var(--muted);padding:26px 10px;font-size:15.5px;line-height:1.5}
 html[data-theme="sotet"] .proghead h2,html[data-theme="ejfel"] .proghead h2,html[data-theme="tenger"] .proghead h2,html[data-theme="erdo"] .proghead h2{color:#e8b7c4}
 @media(prefers-color-scheme:dark){html[data-theme="auto"] .proghead h2{color:#e8b7c4}}
+
+/* Napi program: portrék, Most-jel, változásjelzés és Mi változott kártyák */
+.progcol h3 .pportrait{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:2px solid rgba(201,162,39,.95);box-shadow:0 0 0 2px rgba(138,36,56,.85),0 4px 12px rgba(138,36,56,.28);background:#8a2438}
+.progcol h3 .pportrait-fallback{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px}
+.prognow{list-style:none;display:flex;align-items:center;gap:10px;margin:4px 0 10px;padding-left:58px}
+.prognow-pill{flex:0 0 auto;white-space:nowrap;padding:3px 11px;border-radius:999px;background:linear-gradient(92deg,#8a2438,#b3547a);border:1px solid rgba(201,162,39,.9);color:#fff;font-size:12.5px;font-weight:800;letter-spacing:.02em;box-shadow:0 3px 10px rgba(138,36,56,.30)}
+.prognow-rule{flex:1 1 auto;min-width:24px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(138,36,56,.9),rgba(201,162,39,.95),rgba(201,162,39,.15))}
+.progitem{scroll-margin-top:96px}
+.progitem.is-changed .pbody{border:2px solid rgba(201,162,39,.95);box-shadow:0 0 0 2px rgba(138,36,56,.35),0 8px 20px rgba(138,36,56,.16)}
+@keyframes progflash{0%{box-shadow:0 0 0 0 rgba(201,162,39,0)}35%{box-shadow:0 0 0 5px rgba(201,162,39,.65)}100%{box-shadow:0 0 0 0 rgba(201,162,39,0)}}
+.progitem.prog-flash .pbody{animation:progflash 1.3s ease-in-out 2}
+.pchange{margin-top:9px;padding:9px 11px;border:1px solid rgba(201,162,39,.85);background:linear-gradient(145deg,rgba(138,36,56,.07),rgba(232,193,106,.16));border-radius:12px;font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
+.pchange-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;color:#8a2438}
+.pchange-tag{display:inline-block;padding:1px 9px;border-radius:999px;background:rgba(138,36,56,.12);border:1px solid rgba(138,36,56,.5);color:#8a2438;font-size:12px;font-weight:800;white-space:nowrap}
+.pchange-tag.cascade{background:rgba(201,162,39,.20);border-color:rgba(201,162,39,.85);color:#7a5c10}
+.pchange-row{margin-top:2px}
+.pchange-label{font-weight:700}
+.pchange-before{color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(138,36,56,.55)}
+.pchange-arrow{color:#8a2438;font-weight:800}
+.pchange-after{font-weight:600}
+.pchange-reason{margin-top:5px;color:var(--muted);font-style:italic}
+.progchanges{display:grid;gap:10px;margin:0 0 16px}
+.progchange-summary{border:1.5px solid rgba(201,162,39,.9);background:linear-gradient(145deg,rgba(138,36,56,.08),rgba(232,193,106,.18));border-radius:16px;padding:12px 14px;scroll-margin-top:96px;overflow-wrap:anywhere}
+.progchange-summary h3{margin:0;font-size:16.5px;color:#8a2438;line-height:1.35}
+.progchange-when{color:var(--muted);font-size:13px;margin-top:2px}
+.progchange-reason2{color:var(--muted);font-size:13.5px;font-style:italic;margin-top:5px;line-height:1.45}
+.progchange-group{margin-top:9px}
+.progchange-grouplabel{font-size:12.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#7a5c10;margin-bottom:5px}
+.progchange-grouplabel.cascade{color:#8a2438}
+.progchange-chips{display:flex;flex-wrap:wrap;gap:6px}
+.progchange-chip{font:inherit;font-size:13px;line-height:1.35;padding:5px 11px;border-radius:999px;border:1px solid rgba(201,162,39,.85);background:var(--card);color:var(--ink);cursor:pointer;max-width:100%;text-align:left;overflow-wrap:anywhere}
+button.progchange-chip:hover{filter:brightness(1.05)}
+.progchange-orphan{margin-top:9px}
+.progchange-orphan-title{font-weight:700;font-size:14.5px}
+.progchangebanner{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;width:min(560px,calc(100vw - 24px));display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 15px;border-radius:16px;border:2px solid rgba(201,162,39,.9);background:linear-gradient(92deg,rgba(74,20,38,.97),rgba(138,36,56,.97));color:#fff;cursor:pointer;box-shadow:0 12px 32px rgba(0,0,0,.42);font:inherit;font-size:14.5px;line-height:1.45;text-align:left;transition:bottom .25s ease}
+.progchangebanner strong{font-size:15.5px}
+.progchangebanner .go{flex:0 0 auto;background:#fff;color:#8a2438;font-weight:700;border-radius:999px;padding:7px 13px;white-space:nowrap}
+body:has(#newMsgPill.show) .progchangebanner{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+html[data-theme="sotet"] .progchange-summary h3,html[data-theme="ejfel"] .progchange-summary h3,html[data-theme="tenger"] .progchange-summary h3,html[data-theme="erdo"] .progchange-summary h3,html[data-theme="sotet"] .pchange-head,html[data-theme="ejfel"] .pchange-head{color:#e8b7c4}
+@media(max-width:430px){.progchangebanner{font-size:13.5px;padding:11px 12px;gap:9px}.progchangebanner .go{padding:6px 10px}.prognow{padding-left:58px;gap:8px}.progcol h3 .pportrait{width:36px;height:36px}}
+@media(prefers-reduced-motion:reduce){.progchangebanner{transition:none}.progitem.prog-flash .pbody{animation:none;outline:3px solid rgba(201,162,39,.8);outline-offset:2px}}
 </style>
 </head>
 <body>
@@ -320,13 +361,14 @@ html[data-theme="sotet"] .proghead h2,html[data-theme="ejfel"] .proghead h2,html
 <button data-tab="chat" class="on">Chat<span class="tabbadge hidden" id="chatBadge"></span></button>
 <button data-tab="people">Szereplők</button>
 <button data-tab="diary">Réka naplója<span class="tabbadge hidden" id="diaryBadge"></span></button>
-<button data-tab="program">Napi program</button>
-<button data-tab="cal">Naptár</button>
+<button data-tab="program">Napi program<span class="tabbadge hidden" id="programBadge"></span></button>
+<button data-tab="cal">Naptár<span class="tabbadge hidden" id="calBadge" title="Új programváltozás — koppints a jelzésre"></span></button>
 <button data-tab="sum">Összefoglalók</button>
 <button data-tab="poll">Szavazás</button>
 </nav>
 <button class="unreadbanner hidden" id="unreadBanner" type="button"></button>
 <button class="unreadbanner hidden" id="diaryBanner" type="button"></button>
+<button class="progchangebanner hidden" id="programChangeBanner" type="button" aria-live="polite"></button>
 
 <section class="panel" id="tab-chat">
 <div class="bar"><span id="chatDate" style="color:var(--muted);font-size:14px"></span>
@@ -503,14 +545,21 @@ document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b));
   ["chat","people","diary","program","cal","sum","poll"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
   try{const gcPaths={chat:"/tab/chat",people:"/tab/szereplok",diary:"/tab/naplo",program:"/tab/napi-program",cal:"/tab/naptar",sum:"/tab/osszefoglalok",poll:"/tab/szavazas"};if(window.goatcounter&&window.goatcounter.count&&gcPaths[b.dataset.tab])window.goatcounter.count({path:gcPaths[b.dataset.tab],event:true});}catch(e){}
+  let progHandled=false;
   if(b.dataset.tab==="chat" && D){ renderChatView(); setTimeout(()=>{ checkMarkRead(); maybeResumePlayback(); },600); }
-  if(b.dataset.tab==="program" && D) renderProgram();
+  if(b.dataset.tab==="program" && D){
+    // Olvasatlan programváltozásnál a fül maga visz a változáshoz (görgetés + kiemelés),
+    // nem a lap tetejére ugrunk.
+    if(progUnreadChanges().length){ openProgramChanges(); progHandled=true; }
+    else renderProgram();
+  }
   if(b.dataset.tab==="cal" && D) renderCal();
   if(b.dataset.tab==="people" && D) renderPeople();
   if(b.dataset.tab==="sum" && D) renderSums();
   if(b.dataset.tab==="poll" && D) renderPoll();
   if(b.dataset.tab==="diary" && D){ const list=diaryUnreadList(); if(list.length){ const ds=diaryEntries(); diaryIdx=Math.max(0,ds.findIndex(e=>diarySig(e)===diarySig(list[0]))); } renderDiary(); }
-  window.scrollTo({top:0,behavior:"smooth"});
+  renderProgramChangeNotice();
+  if(!progHandled) window.scrollTo({top:0,behavior:"smooth"});
 });
 
 function speak(text, speaker){
@@ -1519,31 +1568,224 @@ async function castVote(choice){
   pollBusy=false; renderPoll();
 }
 
-/* ---- Napi program (Réka és Marcell valós napja) ---- */
+/* ---- Napi program (Réka és Marci valós napja) ---- */
 let programDate=null; // null = a mai napot követi (budapesti idő); jövő sosem választható
 let programSig="";
+let progSeenId=null; // utoljára látott programváltozás azonosítója (eszközönként)
+try{ const v=localStorage.getItem("eletunknapjai-program-change-seen"); if(v!==null && v!=="") progSeenId=Number(v)||0; }catch(e){}
+let progHighlightIds=new Set(); // ebben a látogatásban kiemelt változások (olvasottként jelölés után is látszanak)
+let progNoticeSig="";
+let progMarkObserver=null;
 const PROG_STATUS={planned:"Tervezett",done:"Megvolt",missed:"Elmaradt",shifted:"Átcsúszott",cancelled:"Törölve",canceled:"Törölve"};
-function schedSig(d){ try{ return JSON.stringify((d&&d.schedules)||[]); }catch(e){ return ""; } }
+function schedSig(d){
+  try{ return JSON.stringify({
+    s:(d&&d.schedules)||[], h:(d&&d.scheduleHistory)||[], c:(d&&d.scheduleChanges)||[],
+    w:(d&&d.scheduleWindowFrom)||"", e:(d&&d.scheduleEarliestDate)||""
+  }); }catch(e){ return ""; }
+}
 function progMins(t){ const m=String(t||"").match(/^(\d{1,2}):(\d{2})/); return m?Number(m[1])*60+Number(m[2]):null; }
-function progDative(name){
-  const n=String(name||"").trim(); if(!n) return "";
+function progClock(mins){ return String(Math.floor(mins/60)%24).padStart(2,"0")+":"+String(mins%60).padStart(2,"0"); }
+// A Napi programban mindenhol a rövid név él: Réka és Marci.
+function progShortText(s){
+  return String(s??"")
+    .replace(/Szabó\s+Rék/g,"Rék").replace(/Szabó\s+Réka/g,"Réka")
+    .replace(/Kovács\s+Marcellal/g,"Marcival").replace(/Kovács\s+Marcell/g,"Marci")
+    .replace(/Kovács\s+Marci/g,"Marci")
+    .replace(/Marcellal/g,"Marcival").replace(/Marcellel/g,"Marcivel")
+    .replace(/Marcell/g,"Marci");
+}
+function progShortName(idOrName){
+  const c=charOf(idOrName);
+  const raw=c?c.name:String(idOrName||"");
+  if(idOrName==="reka"||/Réka/.test(raw)) return "Réka";
+  if(idOrName==="marcell"||/Marcell|Marci/.test(raw)) return "Marci";
+  return progShortText(raw.trim().split(/\s+/).pop()||raw);
+}
+function progDative(idOrName){
+  const n=progShortName(idOrName);
+  if(n==="Réka") return "Rékának";
+  if(n==="Marci") return "Marcinak";
+  if(!n) return "";
   const last=n.slice(-1).toLowerCase();
   if(last==="a") return n.slice(0,-1)+"ának";
   if(last==="e") return n.slice(0,-1)+"ének";
   const v=n.toLowerCase().match(/[aáeéiíoóöőuúüű]/g)||[];
   return n+(("aáoóuú".includes(v[v.length-1]||""))?"nak":"nek");
 }
-function progFirstName(idOrName){
-  const c=charOf(idOrName);
-  const full=c?c.name:String(idOrName||"");
-  return full.trim().split(/\s+/).pop()||full; // magyar sorrend: vezetéknév + keresztnév
+// Tervezett / jövőbeli elem megjegyzése csak tervként szerepelhet, nem megtörtént tényként.
+function progPlanNote(note,isPlan){
+  const txt=progShortText(note).trim();
+  if(!txt) return "";
+  if(isPlan && !/^(terv|tervezett|tervezi|tervez)\b/i.test(txt)) return "Terv: "+txt;
+  return txt;
+}
+function progIsPlanStatus(st){ return st==="planned"||st==="shifted"; }
+function progNotifyChanges(){
+  return ((D&&Array.isArray(D.scheduleChanges))?D.scheduleChanges:[])
+    .filter(c=>c&&c.notify===true&&Number.isFinite(Number(c.id)))
+    .slice().sort((a,b)=>Number(a.id)-Number(b.id));
+}
+function progSaveSeen(){ try{ localStorage.setItem("eletunknapjai-program-change-seen",String(progSeenId)); }catch(e){} }
+function progEnsureBaseline(){
+  // Első látogatáskor nem árasztjuk el az olvasót a korábbi változásokkal:
+  // csak a mai legutóbbi változás marad olvasatlan (felfedezhető), a régebbiek alapállapotba kerülnek.
+  if(progSeenId!==null||!D||!Array.isArray(D.scheduleChanges)) return;
+  const list=progNotifyChanges();
+  if(!list.length){ progSeenId=0; progSaveSeen(); return; }
+  const latest=list[list.length-1], today=bpNow().date;
+  if(latest.changedDate===today||latest.date===today){
+    const prev=list.filter(c=>Number(c.id)<Number(latest.id)).pop();
+    progSeenId=prev?Number(prev.id):Math.max(0,Number(latest.id)-1);
+  }else{
+    progSeenId=Number(latest.id);
+  }
+  progSaveSeen();
+}
+function progUnreadChanges(){
+  progEnsureBaseline();
+  if(progSeenId===null) return [];
+  return progNotifyChanges().filter(c=>Number(c.id)>progSeenId);
+}
+function progHighlightedChanges(){
+  const ids=new Set([...progHighlightIds,...progUnreadChanges().map(c=>Number(c.id))]);
+  return progNotifyChanges().filter(c=>ids.has(Number(c.id)));
+}
+function progChangeTitle(c){ return progShortText(c.headline||"Változott a napi program"); }
+function renderProgramChangeNotice(){
+  const banner=$("programChangeBanner"), badge=$("programBadge"), calBadge=$("calBadge");
+  if(!banner) return;
+  const unread=D?progUnreadChanges():[];
+  const n=unread.length, label=n>99?"99+":String(n);
+  for(const b of [badge,calBadge]){
+    if(!b) continue;
+    b.textContent=n?label:"";
+    b.classList.toggle("hidden",!n);
+  }
+  const progVisible=!$("tab-program").classList.contains("hidden");
+  const sig=n+"|"+(n?unread[n-1].id+":"+progChangeTitle(unread[n-1]):"")+"|"+(progVisible?1:0);
+  if(sig===progNoticeSig) return;
+  progNoticeSig=sig;
+  // Lebegő jelzés: nem tolja el az oldalt, chatolvasás közben sem ugraszt.
+  // Magán a Napi program fülön a kiemelt kártyák és a jelvény mutatják a változást.
+  if(!n||progVisible){ banner.classList.add("hidden"); banner.innerHTML=""; return; }
+  const latest=unread[n-1];
+  const when=latest.changedClock?String(latest.changedClock).slice(0,5):"";
+  banner.innerHTML=`<span>🗓️ <strong>${esc(progChangeTitle(latest))}</strong>${when?" · "+esc(when):""}<br>${n>1?n+" programváltozás vár — ":""}Nézd meg, mi változott Réka és Marci napjában.</span><span class="go">Megnézem ›</span>`;
+  banner.setAttribute("aria-label",progChangeTitle(latest)+" — megnyitás a Napi programban");
+  banner.classList.remove("hidden");
+}
+function markProgSeenUpTo(id){
+  if(progSeenId===null||Number(id)>progSeenId){ progSeenId=Number(id); progSaveSeen(); }
+  renderProgramChangeNotice();
+}
+function openProgramChanges(){
+  const unread=progUnreadChanges();
+  if(!unread.length){
+    switchTab("program"); renderProgram(); renderProgramChangeNotice();
+    window.scrollTo({top:0,behavior:"smooth"});
+    return;
+  }
+  unread.forEach(c=>progHighlightIds.add(Number(c.id)));
+  const today=bpNow().date;
+  const dates=unread.map(c=>c.date).filter(d=>d&&d<=today).sort();
+  programDate=dates.length?(dates[0]===today?null:dates[0]):null;
+  switchTab("program");
+  renderProgram();
+  renderProgramChangeNotice();
+  const maxId=Math.max(...unread.map(c=>Number(c.id)));
+  // Olvasottnak csak akkor jelöljük, ha a kiemelt változás tényleg a képernyőre került.
+  setTimeout(()=>{
+    const el=document.querySelector("#programBox .progitem.is-changed")||document.querySelector("#programBox .progchange-summary");
+    if(!el){ markProgSeenUpTo(maxId); return; }
+    const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+    el.classList.add("prog-flash");
+    setTimeout(()=>el.classList.remove("prog-flash"),3000);
+    if(progMarkObserver) progMarkObserver.disconnect();
+    if("IntersectionObserver" in window){
+      progMarkObserver=new IntersectionObserver(es=>{
+        if(es.some(e=>e.isIntersecting)){ progMarkObserver.disconnect(); progMarkObserver=null; markProgSeenUpTo(maxId); }
+      },{threshold:.15});
+      progMarkObserver.observe(el);
+      setTimeout(()=>{ // tartalék, ha a megfigyelő nem jelezne
+        const r=el.getBoundingClientRect();
+        if(r.bottom>0&&r.top<window.innerHeight) markProgSeenUpTo(maxId);
+      },2600);
+    }else{
+      setTimeout(()=>markProgSeenUpTo(maxId),900);
+    }
+  },60);
+}
+function progChangeCardHtml(change,item){
+  const rows=(Array.isArray(item.changes)?item.changes:[]).map(ch=>{
+    let before=progShortText(ch.before??"—").trim()||"—";
+    let after=progShortText(ch.after??"—").trim()||"—";
+    if(ch.field==="note"){
+      before=progPlanNote(before,!!(item.before&&progIsPlanStatus(item.before.status)))||before;
+      after=progPlanNote(after,!!(item.after&&progIsPlanStatus(item.after.status)))||after;
+    }
+    if(ch.field==="status"){ before=PROG_STATUS[before]||before; after=PROG_STATUS[after]||after; }
+    return `<div class="pchange-row"><span class="pchange-label">${esc(progShortText(ch.label||ch.field||"Változás"))}:</span> <span class="pchange-before">${esc(before)}</span> <span class="pchange-arrow" aria-hidden="true">→</span> <span class="pchange-after">${esc(after)}</span></div>`;
+  }).join("");
+  const reason=progShortText(item.reason||change.reason||"").trim();
+  const reasonDup=!!reason&&(Array.isArray(item.changes)?item.changes:[]).some(ch=>progShortText(ch.after||"").trim()===reason);
+  const tag=item.cascade?'<span class="pchange-tag cascade">Menetrend hozzáigazítva</span>'
+    :item.kind==="created"?'<span class="pchange-tag">Új elem</span>'
+    :(item.kind==="cancelled"||item.kind==="canceled")?'<span class="pchange-tag">Törölve</span>'
+    :item.kind==="missed"?'<span class="pchange-tag">Elmaradt</span>':"";
+  return `<div class="pchange"><div class="pchange-head"><strong>Mi változott</strong>${tag}</div>${rows||`<div class="pchange-row">${esc(progShortText(item.headline||change.headline||""))}</div>`}${reason&&!reasonDup?`<div class="pchange-reason">Ok: ${esc(reason)}</div>`:""}</div>`;
+}
+function progItemTitle(item){
+  const t=(item.after&&item.after.title)||(item.before&&item.before.title)||"";
+  return progShortText(t||item.headline||"Program");
+}
+function progChangeSummaryHtml(changes,sel,entryIds){
+  const today=bpNow().date;
+  const shown=changes.filter(c=>c.date===sel||(sel===today&&c.date&&c.date>today));
+  if(!shown.length) return "";
+  let html=`<div class="progchanges">`;
+  for(const c of shown){
+    const items=Array.isArray(c.items)?c.items:[];
+    const primary=items.filter(i=>!i.cascade), cascade=items.filter(i=>i.cascade);
+    const when=[c.changedDate&&c.changedDate!==sel?huDate(c.changedDate):"",c.changedClock?String(c.changedClock).slice(0,5):""].filter(Boolean).join(" · ");
+    const futureNote=c.date&&c.date>today?` · ${esc(huDate(c.date))} (tervezett nap)`:"";
+    html+=`<div class="progchange-summary"><h3>${esc(progChangeTitle(c))}</h3>${when||futureNote?`<div class="progchange-when">${esc(when)}${futureNote}</div>`:""}`;
+    if(c.reason) html+=`<div class="progchange-reason2">Ok: ${esc(progShortText(c.reason))}</div>`;
+    const group=(list,label,cls)=>{
+      if(!list.length) return "";
+      const chips=list.slice(0,6).map(i=>{
+        const name=progShortName(i.characterId||i.characterName||"");
+        const text=(name?name+": ":"")+progItemTitle(i);
+        const jump=entryIds.has(Number(i.entryId))&&(i.date||c.date)===sel;
+        return jump
+          ?`<button type="button" class="progchange-chip" data-prog-jump="${esc(i.entryId)}">${esc(text)}</button>`
+          :`<span class="progchange-chip">${esc(text)}</span>`;
+      }).join("");
+      const more=list.length>6?`<span class="progchange-chip">+${list.length-6} további elem lent jelölve</span>`:"";
+      return `<div class="progchange-group"><div class="progchange-grouplabel ${cls}">${esc(label)}</div><div class="progchange-chips">${chips}${more}</div></div>`;
+    };
+    html+=group(primary,"Változott","");
+    html+=group(cascade,"Menetrend hozzáigazítva","cascade");
+    // Ami már nincs a listában (pl. törölt elem), annak a kártyája itt látszik.
+    for(const i of items){
+      const inList=entryIds.has(Number(i.entryId))&&(i.date||c.date)===sel;
+      if(inList) continue;
+      if(c.date!==sel && !(sel===today&&c.date>today)) continue;
+      const name=progShortName(i.characterId||i.characterName||"");
+      html+=`<div class="progchange-orphan"><div class="progchange-orphan-title">${esc(name?name+": ":"")}${esc(progItemTitle(i))}</div>${progChangeCardHtml(c,i)}</div>`;
+    }
+    html+=`</div>`;
+  }
+  return html+`</div>`;
 }
 function renderProgram(){
   const box=$("programBox"); if(!box) return;
   const now=bpNow(), today=now.date;
-  const all=(D&&Array.isArray(D.schedules))?D.schedules:[];
+  const windowFrom=(D&&D.scheduleWindowFrom)||"";
+  const all=((D&&Array.isArray(D.schedules))?D.schedules:[])
+    .filter(e=>e&&e.date&&e.date<=today&&(!windowFrom||e.date>=windowFrom));
   // Csak mai és korábbi napok; jövőbeli bejegyzés akkor sem látszik, ha az adatban lenne.
-  const dates=[...new Set(all.map(e=>e.date).filter(d=>d&&d<=today))].sort();
+  const dates=[...new Set(all.map(e=>e.date))].sort();
   if(!dates.includes(today)) dates.push(today);
   dates.sort();
   let sel=programDate&&programDate<=today?programDate:today;
@@ -1551,12 +1793,26 @@ function renderProgram(){
   const idx=dates.indexOf(sel);
   const entries=all.filter(e=>e.date===sel)
     .sort((a,b)=>String(a.startTime||"").localeCompare(String(b.startTime||""))||(a.id||0)-(b.id||0));
-  const sig=sel+"|"+(sel===today?now.mins:"")+"|"+JSON.stringify(entries)+"|"+(D?JSON.stringify((D.characters||[]).map(c=>c.id+c.name)):"");
+  const highlighted=progHighlightedChanges();
+  const unreadIds=progUnreadChanges().map(c=>c.id).join(",");
+  const sig=sel+"|"+(sel===today?now.mins:"")+"|"+JSON.stringify(entries)
+    +"|"+(D?JSON.stringify((D.characters||[]).map(c=>c.id+c.name+(c.portraitUrl?c.portraitUrl.length:0))):"")
+    +"|"+JSON.stringify(highlighted)+"|"+unreadIds+"|"+[...progHighlightIds].sort((a,b)=>a-b).join(",");
   if(sig===programSig && box.innerHTML) return; // változatlanul nincs DOM-újraépítés, nincs ugrás
   programSig=sig;
   const isToday=sel===today;
+  const entryIds=new Set(entries.map(e=>Number(e.id)));
+  const changeMap=new Map(); // entryId -> [{change,item}]
+  for(const c of highlighted){
+    for(const i of (Array.isArray(c.items)?c.items:[])){
+      if((i.date||c.date)!==sel) continue;
+      const key=Number(i.entryId);
+      if(!changeMap.has(key)) changeMap.set(key,[]);
+      changeMap.get(key).push({change:c,item:i});
+    }
+  }
   let html=`<div class="proghead"><h2>Napi program</h2></div>
-  <p class="progintro">Réka és Marcell napja, ahogy valójában alakul — az elmaradt, átcsúszott és törölt programok is látszanak, az okukkal együtt.</p>
+  <p class="progintro">Réka és Marci napja, ahogy valójában alakul — az elmaradt, átcsúszott és törölt programok is látszanak, az okukkal együtt.</p>
   <div class="prognav">
     <button type="button" id="progPrev" ${idx<=0?"disabled":""} aria-label="Előző nap">‹ Előző nap</button>
     <span class="progdate">${esc(huDate(sel))}${isToday?'<span class="matag">ma</span>':""}</span>
@@ -1564,6 +1820,7 @@ function renderProgram(){
     <button type="button" id="progNext" ${idx>=dates.length-1?"disabled":""} aria-label="Következő nap">Következő nap ›</button>
   </div>
   <p class="prognote">Csak a mai és a korábbi napok programja látható — a jövő még nem dőlt el.</p>`;
+  html+=progChangeSummaryHtml(highlighted,sel,entryIds);
   if(!entries.length){
     html+=`<p class="progempty">${isToday?"A mai program még nem állt össze — nézz vissza kicsit később.":"Erre a napra nincs rögzített program."}</p>`;
   }else{
@@ -1588,42 +1845,74 @@ function renderProgram(){
           if(e.status==="planned"||e.status==="shifted"){ nextId=e.id; break; }
         }
       }
-      html+=`<div class="progcol"><h3><span class="pdot" style="background:${esc(colorOf(cid))}"></span><span style="color:${esc(colorOf(cid))}">${esc(nameOf(cid))}</span></h3><ul class="proglist">`;
+      const ch=charOf(cid), shortName=progShortName(cid);
+      const portrait=ch&&ch.portraitUrl
+        ?`<img class="pportrait" loading="lazy" decoding="async" width="40" height="40" src="${esc(ch.portraitUrl)}" alt="${esc(shortName)} portréja">`
+        :`<span class="pportrait pportrait-fallback" style="background:${esc(colorOf(cid))}" aria-hidden="true">${esc(shortName.slice(0,1))}</span>`;
+      html+=`<div class="progcol"><h3>${portrait}<span style="color:${esc(colorOf(cid))}">${esc(shortName)}</span></h3><ul class="proglist">`;
+      const nowMarker=`<li class="prognow" aria-label="Most ${progClock(now.mins)}"><span class="prognow-pill">Most ${progClock(now.mins)}</span><span class="prognow-rule" aria-hidden="true"></span></li>`;
+      let markerDone=false;
       for(const e of mine){
-        const st=PROG_STATUS[e.status]||String(e.status||"");
+        // A Most-jel pontos budapesti időben, időrendben kerül a listába:
+        // az elkezdődött elemek után, a következő kezdés elé.
+        if(isToday&&!markerDone){
+          const st=progMins(e.startTime);
+          if(st!==null&&st>now.mins){ html+=nowMarker; markerDone=true; }
+        }
+        const st=PROG_STATUS[e.status]||progShortText(e.status||"");
         const pillCls=PROG_STATUS[e.status]?("pill-"+(e.status==="canceled"?"cancelled":e.status)):"pill-planned";
         const time=`<b>${esc(String(e.startTime||"").slice(0,5))}</b>${e.endTime?esc(String(e.endTime).slice(0,5)):""}`;
         let claim="";
         if(e.claimDiscrepancy){
-          const said=[e.claimedActivity,e.claimedPlace].filter(Boolean).join(" · ");
-          const to=e.claimedTo?progDative(progFirstName(e.claimedTo)):"";
-          const actual=[e.title,e.place].filter(Boolean).join(" — ");
+          const said=[e.claimedActivity,e.claimedPlace].filter(Boolean).map(x=>progShortText(x)).join(" · ");
+          const to=e.claimedTo?progDative(e.claimedTo):"";
+          const actual=[e.title,e.place].filter(Boolean).map(x=>progShortText(x)).join(" — ");
           claim=`<div class="pclaim">Mást mondott${to?" "+esc(to):""}${said?": „"+esc(said)+"”":""}.${actual?" Valójában: "+esc(actual)+".":""}</div>`;
         }
-        html+=`<li class="progitem st-${esc(e.status||"planned")}${e.id===nowId?" is-now":""}${e.id===nextId?" is-next":""}">
+        const startMins=progMins(e.startTime);
+        const isPlan=progIsPlanStatus(e.status)||(isToday&&startMins!==null&&startMins>now.mins);
+        const note=progPlanNote(e.note||"",isPlan);
+        const changed=changeMap.get(Number(e.id))||[];
+        const changeCards=changed.map(x=>progChangeCardHtml(x.change,x.item)).join("");
+        html+=`<li class="progitem st-${esc(e.status||"planned")}${e.id===nowId?" is-now":""}${e.id===nextId?" is-next":""}${changed.length?" is-changed":""}" data-entry-id="${esc(e.id)}">
           <span class="ptime">${time}</span>
           <div class="pbody">
-            <div class="ptitle">${esc(e.title||"")}<span class="pill ${pillCls}">${esc(st)}</span>${e.id===nowId?'<span class="nowtag">Most</span>':""}${e.id===nextId?'<span class="nexttag">Következik</span>':""}</div>
-            ${e.place?`<div class="pmeta">📍 ${esc(e.place)}</div>`:""}
-            ${e.note?`<div class="pmeta">${esc(e.note)}</div>`:""}
-            ${e.statusReason?`<div class="preason">Ok: ${esc(e.statusReason)}</div>`:""}
+            <div class="ptitle">${esc(progShortText(e.title||""))}<span class="pill ${pillCls}">${esc(st)}</span>${e.id===nowId?'<span class="nowtag">Most</span>':""}${e.id===nextId?'<span class="nexttag">Következik</span>':""}</div>
+            ${e.place?`<div class="pmeta">📍 ${esc(progShortText(e.place))}</div>`:""}
+            ${note?`<div class="pmeta">${esc(note)}</div>`:""}
+            ${e.statusReason?`<div class="preason">Ok: ${esc(progShortText(e.statusReason))}</div>`:""}
             ${claim}
+            ${changeCards}
           </div>
         </li>`;
       }
+      if(isToday&&!markerDone) html+=nowMarker;
       html+=`</ul></div>`;
     }
     html+=`</div>`;
   }
+  const progVisible=!$("tab-program").classList.contains("hidden");
+  const keepY=window.scrollY;
   box.innerHTML=html;
+  if(progVisible&&Math.abs(window.scrollY-keepY)>1) window.scrollTo(0,keepY); // percenkénti frissítés sem ugraszt
   const prev=$("progPrev"), next=$("progNext"), tod=$("progToday");
   if(prev) prev.onclick=()=>{ if(idx>0){ programDate=dates[idx-1]; renderProgram(); } };
   if(next) next.onclick=()=>{ if(idx<dates.length-1){ const nd=dates[idx+1]; programDate=(nd===today?null:nd); renderProgram(); } };
   if(tod) tod.onclick=()=>{ programDate=null; renderProgram(); };
+  box.querySelectorAll("[data-prog-jump]").forEach(btn=>btn.onclick=()=>{
+    const el=box.querySelector(`.progitem[data-entry-id="${btn.dataset.progJump}"]`);
+    if(!el) return;
+    const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({behavior:reduced?"auto":"smooth",block:"center"});
+    el.classList.add("prog-flash");
+    setTimeout(()=>el.classList.remove("prog-flash"),3000);
+  });
 }
+$("programChangeBanner").onclick=openProgramChanges;
+$("calBadge").onclick=ev=>{ ev.stopPropagation(); ev.preventDefault(); openProgramChanges(); };
 
 function renderAll(){
-  renderUnread(); renderNext(); renderRelStrip(); renderNotices(); renderDiaryUnread();
+  renderUnread(); renderNext(); renderRelStrip(); renderNotices(); renderDiaryUnread(); renderProgramChangeNotice();
   // Csak a látható fület építjük újra; a rejtettek fülváltáskor renderelődnek.
   // Így a 15 mp-es frissítés nem akasztja meg a görgetést felesleges DOM-munkával.
   if(!$("tab-poll").classList.contains("hidden")) renderPoll();
@@ -1673,16 +1962,29 @@ async function load(){
     if(elo&&(!fresh||isNewer(elo,fresh))) fresh=elo;
     if(!fresh) throw new Error("no-data");
     // A napi program csak az élő adatban van meg; ha a tartalék nyer, a
-    // programot a másik forrásból (vagy az utoljára látottból) tartjuk meg.
-    if(!(fresh.schedules&&fresh.schedules.length)){
-      const alt=[live,elo,D].find(x=>x&&x!==fresh&&x.schedules&&x.schedules.length);
-      if(alt) fresh=Object.assign({},fresh,{schedules:alt.schedules,scheduleHistory:alt.scheduleHistory});
+    // programot a másik forrásból (vagy az utoljára látottból) tartjuk meg,
+    // minden programmezővel együtt (változások, előzmények, ablak is).
+    {
+      const schedFields=["schedules","scheduleHistory","scheduleChanges","scheduleWindowFrom","scheduleEarliestDate"];
+      const hasSched=x=>x&&Array.isArray(x.schedules)&&x.schedules.length;
+      const alt=[live,elo,D].find(x=>x&&x!==fresh&&(hasSched(x)||Array.isArray(x.scheduleChanges)));
+      if(alt){
+        const merged=Object.assign({},fresh);
+        let touched=false;
+        for(const f of schedFields){
+          const freshMissing=merged[f]===undefined||merged[f]===null||merged[f]===""||(f==="schedules"&&!(Array.isArray(merged[f])&&merged[f].length));
+          // Élő forrásból a program mindig frissebb, mint a tartalékban;
+          // egyébként csak a hiányzó mezőket pótoljuk, üres (lejárt ablakú) listát nem támasztunk fel.
+          if(alt[f]!==undefined&&(freshMissing||alt===live)){ merged[f]=alt[f]; touched=true; }
+        }
+        if(touched) fresh=merged;
+      }
     }
     if(D&&isNewer(D,fresh)) return; // sosem lépünk vissza régebbre
     if(D&&!firstLoad&&freshness(fresh).join("|")===freshness(D).join("|")&&schedSig(fresh)===schedSig(D)){
       // Semmi nem változott (304 / azonos pillanatkép): csak az időfüggő
       // állapotjelzés és a látható szavazás frissül, DOM-újraépítés nincs.
-      renderNext();
+      renderNext(); renderProgramChangeNotice();
       if(!$("tab-poll").classList.contains("hidden")) renderPoll();
       if(!$("tab-program").classList.contains("hidden")) renderProgram();
       return;
@@ -1731,6 +2033,8 @@ async function load(){
   }
 }
 load(); setInterval(load,15000);
+// A Most-jel és a változásjelzés percenként is frissül, görgetési ugrás nélkül.
+setInterval(()=>{ if(!D) return; renderProgramChangeNotice(); if(!$("tab-program").classList.contains("hidden")) renderProgram(); },15000);
 </script>
 <script data-goatcounter="https://eletunknapjai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
