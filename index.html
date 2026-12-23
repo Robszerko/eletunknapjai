@@ -1326,7 +1326,7 @@ function diaryPendingInfo(raw,label,until){
   const last=eps.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||(epLastId(a)-epLastId(b))).pop();
   const endMins=last?clockMins(last.lastMessageClock||(last.messages[last.messages.length-1]||{}).clock||last.plannedTime):null;
   const noMoreToday=!!(nt&&nt.date&&nt.date>today)||/tomorrow|holnap/i.test(String((nt&&nt.when)||""))||(!(nt&&nt.date)&&now.mins>=21*60);
-  const inferred=!!(last&&last.date===today&&!last.live&&!last.typingSpeaker&&endMins!==null&&endMins>=18*60&&endMins<=now.mins&&now.mins>=18*60&&noMoreToday);
+  const inferred=!!(last&&last.date===today&&!typingClaimFresh(last)&&endMins!==null&&endMins>=18*60&&endMins<=now.mins&&now.mins>=18*60&&noMoreToday);
   return {pending:exported||inferred,labelDiary};
 }
 function readerStatus(){
@@ -2287,6 +2287,78 @@ function presPresentActivity(cid,exp,cur,sign,reason){
   }
   return doingNowText(cid);
 }
+/* ---- Beragadt „éppen ír” lejárata ----
+   A gépelésállítás csak 90 mp-ig hiteles az utolsó látható bizonyíték
+   (epizód kezdete, utolsó üzenet, jelenlét lastSeen) után; az export vagy
+   életjel frissítése önmagában nem bizonyíték. Nem élő epizód gépelése
+   azonnal törlődik. A jelenlét, az életjel és a szereplő „éppen ír”
+   állítása is visszaminősül, így a chat, a Szereplők és a Napi program
+   jelenlét-sora sem állítja tovább. */
+const TYPING_TTL_MS=90000;
+const TYPING_CLAIM_RE=/éppen\s+ír|ír\s+a\s+chatben|gépel/i;
+function bpEpochMs(dateStr,clockStr){
+  if(!dateStr||!clockStr) return null;
+  const parts=String(clockStr).split(":").map(Number);
+  if(parts.length<2||parts.some(n=>!isFinite(n))) return null;
+  const [y,mo,d]=String(dateStr).slice(0,10).split("-").map(Number);
+  let guess=Date.UTC(y,mo-1,d,parts[0],parts[1],parts[2]||0);
+  for(let i=0;i<2;i++){
+    const fmt=new Intl.DateTimeFormat("en-US",{timeZone:"Europe/Budapest",hourCycle:"h23",
+      year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+    const o={}; for(const x of fmt.formatToParts(new Date(guess))) o[x.type]=Number(x.value);
+    guess+=Date.UTC(y,mo-1,d,parts[0],parts[1],parts[2]||0)-Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute,o.second);
+  }
+  return guess;
+}
+function typingEvidenceMs(ep){
+  if(!ep||!ep.typingSpeaker) return null;
+  const cand=[bpEpochMs(ep.date,ep.plannedTime),bpEpochMs(ep.date,ep.lastMessageClock)];
+  const lm=D&&D.latestMessage;
+  if(lm&&String(lm.episodeId)===String(ep.id)) cand.push(bpEpochMs(lm.date,lm.clock));
+  const rows=(D&&Array.isArray(D.presence))?D.presence:[];
+  const row=rows.find(r=>r&&(r.characterId===ep.typingSpeaker||r.id===ep.typingSpeaker));
+  if(row) cand.push(bpEpochMs(row.lastSeenDate||row.date,row.lastSeenClock||row.clock));
+  const valid=cand.filter(t=>t!==null&&isFinite(t));
+  if(valid.length) return Math.max(...valid);
+  const exported=Date.parse((D&&D.exportedAtIso)||"");
+  return isFinite(exported)?exported:null;
+}
+function typingClaimFresh(ep){
+  if(!ep||!ep.live||!ep.typingSpeaker) return false;
+  const planned=bpEpochMs(ep.date,ep.plannedTime);
+  if(planned!==null&&planned>Date.now()+60000) return false;
+  const evidence=typingEvidenceMs(ep);
+  return evidence!==null&&Date.now()-evidence<=TYPING_TTL_MS;
+}
+function hasFreshTyping(cid){
+  return ((D&&D.episodes)||[]).some(ep=>ep&&ep.typingSpeaker===cid&&typingClaimFresh(ep));
+}
+function expireStaleTyping(){
+  if(!D) return false;
+  let changed=false;
+  const active=new Set();
+  for(const ep of (D.episodes||[])){
+    if(!ep||!ep.typingSpeaker) continue;
+    if(typingClaimFresh(ep)) active.add(ep.typingSpeaker);
+    else { ep.typingSpeaker=null; ep.typingKind=null; changed=true; }
+  }
+  const downgrade=(row,cid)=>{
+    if(!row||typeof row!=="object"||active.has(cid)) return;
+    if(String(row.state||"").toLowerCase()==="typing"){ row.state="online"; changed=true; }
+    if(row.activity&&TYPING_CLAIM_RE.test(String(row.activity))){ row.activity=null; changed=true; }
+    if(row.note&&TYPING_CLAIM_RE.test(String(row.note))){ row.note=null; changed=true; }
+  };
+  for(const row of (Array.isArray(D.presence)?D.presence:[]))
+    if(row) downgrade(row,row.characterId||row.id);
+  for(const c of (D.characters||[]))
+    if(c&&c.presence&&typeof c.presence==="object") downgrade(c.presence,c.id);
+  for(const sign of (Array.isArray(D.lifeSigns)?D.lifeSigns:[])){
+    if(sign&&sign.text&&TYPING_CLAIM_RE.test(String(sign.text))&&!active.has(sign.characterId||sign.id)){
+      sign.text=null; changed=true;
+    }
+  }
+  return changed;
+}
 function presenceOf(cid){
   const now=bpNow(), last=lastMessageOf(cid), exp=exportedPresence(cid);
   const realToday=[];
@@ -2328,7 +2400,7 @@ function presenceOf(cid){
   const labels={online:"online",typing:"éppen ír…",away:"elfoglalt",offline:"nem elérhető",sleeping:"alszik"};
   const short=progShortName(cid);
   const typing=(typingSpeakerName&&typingSpeakerName===short)
-    ||(((D&&D.episodes)||[]).some(ep=>ep&&ep.typingSpeaker===cid));
+    ||hasFreshTyping(cid);
   let state;
   if(typing) state="typing";
   else if(nightNow&&!(age!==null&&age<=30)&&!(curSeg&&curSeg.kind!=="hard"&&cur))
@@ -2337,7 +2409,7 @@ function presenceOf(cid){
     state="sleeping";
   else if(connReason) state=(exp&&exp.state==="offline")?"offline":"away";
   else if(curSeg&&curSeg.kind==="hard") state="away";
-  else if(exp&&exp.state!=="sleeping"&&exp.state!=="offline") state=exp.state;
+  else if(exp&&exp.state!=="sleeping"&&exp.state!=="offline") state=exp.state==="typing"?"online":exp.state;
   else if(exp&&exp.state==="offline"&&age!==null&&age>90) state="offline";
   else if(curSeg&&curSeg.kind==="soft") state="away";
   else if(age!==null&&age<=12&&curSeg&&curSeg.kind==="phone"
@@ -2487,6 +2559,7 @@ function lifeSignOf(cid){
 function lifeSignDisplayOf(cid){
   const sign=lifeSignOf(cid);
   if(!sign) return "";
+  if(TYPING_CLAIM_RE.test(sign)&&!hasFreshTyping(cid)) return "";
   const now=bpNow(), signs=presLifeSignsToday(cid,now);
   if(signs.length&&now.mins-signs[signs.length-1].seen.mins>75) return ""; // régi életjel nem „most”
   let cleaned=progNoteForStatus(sign,"current").replace(/\.$/,"");
@@ -2845,10 +2918,22 @@ function renderAll(){
   if(!$("tab-sum").classList.contains("hidden")) renderSums();
 }
 
-// Realtime élő adat a Cloudflare Workerből (ETag/304), tartalék az
-// elo-adat.json (30 perces GitHub-szinkron). Mindig a frissebb nyer
-// (latestMessage.id, majd exportedAtIso), régebbre sosem lép vissza.
-let liveEtag=null, liveData=null, loadCycle=0;
+// Realtime élő adat a Cloudflare Workerből. Betöltéskor egyszer jön a teljes
+// pillanatkép (tartalék az elo-adat.json), utána 15 mp-enként csak a könnyű
+// csomag (/live-light, ETag/304): jelenlét, életjelek, napi program,
+// állapotjelzés stb. A teljes adat csak akkor töltődik le újra, ha a
+// contentVersion megváltozott (új üzenet, napló, összefoglaló, kapcsolati
+// delta, portré) — jelenlét- vagy gépelésváltozás önmagában nem elég hozzá.
+// Az elo-adat tartalék csak betöltéskor, hiba esetén (legfeljebb 5 percenként)
+// és 30 percenként ellenőrződik. Ha a könnyű végpont 404-et ad (régi Worker),
+// visszaállunk a korábbi teljes lekérdezésre, 30 percenkénti újrapróbával.
+// Mindig a frissebb nyer (latestMessage.id, majd exportedAtIso), régebbre
+// sosem lépünk vissza. Rejtett fülön nem kérdezünk le; láthatóvá váláskor
+// azonnal frissítünk.
+let liveEtag=null, liveData=null, liveContentVersion=null, loadCycle=0;
+let lightEtag=null, lightData=null, lightUnsupported=false, lastLightProbeAt=0;
+let knownContentVersion=null, lastEloAt=0, loadBusy=false, loadQueued=false;
+const ELO_INTERVAL_MS=30*60*1000, ELO_FAILURE_MIN_MS=5*60*1000;
 function freshness(d){
   if(!d) return [-1,""];
   const id=(d.latestMessage&&Number(d.latestMessage.id))||0;
@@ -2862,103 +2947,311 @@ async function fetchLive(){
     if(r.status===304) return liveData;
     if(!r.ok) return null;
     liveEtag=r.headers.get("ETag")||liveEtag;
+    liveContentVersion=r.headers.get("X-Content-Version")||liveContentVersion;
     liveData=await r.json();
     return liveData;
   }catch(e){ return null; }
 }
+async function fetchLight(){
+  try{
+    const h={}; if(lightEtag) h["If-None-Match"]=lightEtag;
+    const r=await fetch(POLL_API+"/live-light",{cache:"no-store",headers:h});
+    if(r.status===304) return {status:304,data:lightData};
+    if(r.status===404) return {status:404,data:null};
+    if(!r.ok) return {status:0,data:null};
+    lightEtag=r.headers.get("ETag")||lightEtag;
+    lightData=await r.json();
+    return {status:200,data:lightData};
+  }catch(e){ return {status:0,data:null}; }
+}
 async function fetchElo(){
+  lastEloAt=Date.now();
   try{
     const r=await fetch(FEED+(FEED.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
     if(!r.ok) return null;
     return await r.json();
   }catch(e){ return null; }
 }
-async function load(){
-  try{
-    loadCycle++;
-    const live=await fetchLive();
-    // Az elo-adat tartalékot percenként (minden 4. ciklus) és akkor
-    // ellenőrizzük, ha a Worker nem válaszolt; a frissebb forrás nyer.
-    const elo=(!live||loadCycle%20===1)?await fetchElo():null;
-    let fresh=live;
-    if(elo&&(!fresh||isNewer(elo,fresh))) fresh=elo;
-    if(!fresh) throw new Error("no-data");
-    // A napi program csak az élő adatban van meg; ha a tartalék nyer, a
-    // programot a másik forrásból (vagy az utoljára látottból) tartjuk meg,
-    // minden programmezővel együtt (változások, előzmények, ablak is).
-    {
-      const schedFields=["schedules","scheduleHistory","scheduleChanges","scheduleWindowFrom","scheduleEarliestDate","presence","lifeSigns","budapestConditions"];
-      const hasSched=x=>x&&Array.isArray(x.schedules)&&x.schedules.length;
-      const alt=[live,elo,D].find(x=>x&&x!==fresh&&(hasSched(x)||Array.isArray(x.scheduleChanges)));
-      if(alt){
-        const merged=Object.assign({},fresh);
-        let touched=false;
-        for(const f of schedFields){
-          const freshMissing=merged[f]===undefined||merged[f]===null||merged[f]===""||(f==="schedules"&&!(Array.isArray(merged[f])&&merged[f].length));
-          // Élő forrásból a program mindig frissebb, mint a tartalékban;
-          // egyébként csak a hiányzó mezőket pótoljuk, üres (lejárt ablakú) listát nem támasztunk fel.
-          if(alt[f]!==undefined&&(freshMissing||alt===live)){ merged[f]=alt[f]; touched=true; }
-        }
-        if(touched) fresh=merged;
+// Időfüggő jelzések frissítése DOM-újraépítés nélkül (változatlan adatnál).
+function renderTimeDependent(){
+  const typingExpired=expireStaleTyping();
+  renderNext(); renderProgramChangeNotice(); renderLiveNotice();
+  if(!$("tab-poll").classList.contains("hidden")) renderPoll();
+  if(!$("tab-program").classList.contains("hidden")) renderProgram();
+  if(typingExpired&&!$("tab-people").classList.contains("hidden")) renderPeople();
+}
+// Teljes pillanatkép alkalmazása: új üzenetek haranggal/csippanással,
+// olvasatlan-jelzéssel és a kapcsolati értékek üzenethez kötött lépésével,
+// pontosan a korábbi módon. Visszaadja, hogy alkalmaztuk-e.
+function applyFull(fresh,opts){
+  opts=opts||{};
+  // A napi program csak az élő adatban van meg; ha a tartalék nyer, a
+  // programot a másik forrásból (vagy az utoljára látottból) tartjuk meg,
+  // minden programmezővel együtt (változások, előzmények, ablak is).
+  {
+    const schedFields=["schedules","scheduleHistory","scheduleChanges","scheduleWindowFrom","scheduleEarliestDate","presence","lifeSigns","budapestConditions"];
+    const hasSched=x=>x&&Array.isArray(x.schedules)&&x.schedules.length;
+    const alt=[opts.live,opts.elo,D].find(x=>x&&x!==fresh&&(hasSched(x)||Array.isArray(x.scheduleChanges)));
+    if(alt){
+      const merged=Object.assign({},fresh);
+      let touched=false;
+      for(const f of schedFields){
+        const freshMissing=merged[f]===undefined||merged[f]===null||merged[f]===""||(f==="schedules"&&!(Array.isArray(merged[f])&&merged[f].length));
+        // Élő forrásból a program mindig frissebb, mint a tartalékban;
+        // egyébként csak a hiányzó mezőket pótoljuk, üres (lejárt ablakú) listát nem támasztunk fel.
+        if(alt[f]!==undefined&&(freshMissing||alt===opts.live)){ merged[f]=alt[f]; touched=true; }
+      }
+      if(touched) fresh=merged;
+    }
+  }
+  if(D&&isNewer(D,fresh)) return false; // sosem lépünk vissza régebbre
+  if(D&&!firstLoad&&!opts.force&&freshness(fresh).join("|")===freshness(D).join("|")&&schedSig(fresh)===schedSig(D)){
+    // Semmi nem változott (304 / azonos pillanatkép): csak az időfüggő
+    // állapotjelzés és a látható szavazás frissül, DOM-újraépítés nincs.
+    renderTimeDependent();
+    return true;
+  }
+  const prevSeen=new Set(seenMsg);
+  const prevDiarySigs=new Set(D?diaryEntries().map(diarySig):[]);
+  D=fresh; expireStaleTyping(); setAvatarVars();
+  const msgs=allMessages();
+  if(firstLoad){
+    msgs.forEach(m=>seenMsg.add(m.id));
+    // Betöltéskor már meglévő beszélgetések nem harangoznak a folytatáskor sem.
+    (D.episodes||[]).forEach(ep=>warnedEpIds.add(ep.id));
+    initReadState();
+    renderChatStatic(); renderAll(); firstLoad=false;
+    setTimeout(checkMarkRead,700);
+    { const list=diaryUnreadList(), ds=diaryEntries(); diaryIdx=list.length?Math.max(0,ds.findIndex(e=>diarySig(e)===diarySig(list[0]))):Math.max(0,ds.length-1); renderDiary(); renderDiaryUnread(); }
+  }else{
+    const news=msgs.filter(m=>!prevSeen.has(m.id));
+    news.forEach(m=>seenMsg.add(m.id));
+    const newDiary=diaryUnreadList().filter(e=>!prevDiarySigs.has(diarySig(e)));
+    renderAll();
+    if(chatView.mode==="today") renderTodayBanner();
+    if(!$("histCal").classList.contains("hidden")) renderHistCal();
+    let warnedNow=false;
+    if(news.length){
+      unreadPulse=true;
+      // Lágy harang egyszer, az új mai beszélgetés/batch elején — akkor is,
+      // ha az olvasó máshol jár és csak a sáv jelzi az érkezést. Ugyanannak
+      // a beszélgetésnek a további üzenetei már nem harangoznak újra.
+      const todayNews=news.filter(m=>m.date===todayIso());
+      warnedNow=maybeWarningBell(todayNews.map(m=>m.epId));
+      const queued=queueNew(news);
+      // Csippanás: lejátszáskor üzenetenként szól; ha a sor várakozik
+      // (olvasó máshol jár), a harang után nem csippanunk külön az érkezésre.
+      if(!warnedNow && (!queued || !canPlay())) beep();
+      renderUnread();
+      setTimeout(()=>{ unreadPulse=false; renderUnread(); },4200);
+    }
+    if(newDiary.length){
+      diaryPulse=true; renderDiaryUnread(); if(!warnedNow) beep();
+      setTimeout(()=>{ diaryPulse=false; renderDiaryUnread(); },4200);
+    }
+  }
+  return true;
+}
+// Könnyű csomag beolvasztása D-be, a chat és a görgetési helyzet érintése
+// nélkül. Csak a ténylegesen megváltozott mezőket jelöli vissza renderelésre.
+// deferContent esetén (teljes letöltés hibája) a kapcsolati értékek és a
+// legutóbbi üzenet jelzése vár a teljes adatra, hogy a sáv ne ugorjon előre
+// a még meg nem jelent üzenet elé. scheduleOnly esetén (az elo tartalék
+// frissebb a Workernél) csak a program/jelenlét mezők jönnek az élő forrásból,
+// a korábbi viselkedés szerint.
+function mergeLight(light,opts){
+  opts=opts||{};
+  const changed=new Set();
+  if(!D||!light) return changed;
+  const setField=(k,v)=>{
+    if(JSON.stringify(D[k]??null)!==JSON.stringify(v??null)){ D[k]=v; changed.add(k); }
+  };
+  const has=k=>Object.prototype.hasOwnProperty.call(light,k);
+  const plain=opts.scheduleOnly
+    ? ["presence","lifeSigns","budapestConditions","schedules","scheduleHistory","scheduleWindowFrom","scheduleEarliestDate"]
+    : ["presence","lifeSigns","budapestConditions","schedules","scheduleHistory","scheduleWindowFrom","scheduleEarliestDate","readerStatus","nextTalk","readerPoll"];
+  for(const k of plain) if(has(k)) setField(k,light[k]);
+  if(!opts.scheduleOnly&&!opts.deferContent){
+    if(has("relationships")) setField("relationships",light.relationships);
+    if(has("latestMessage")) setField("latestMessage",light.latestMessage);
+  }
+  if(has("scheduleChanges")&&Array.isArray(light.scheduleChanges)){
+    // Ablak-egyesítés azonosító szerint: a könnyű csomag csak az ablakon
+    // belüli változásokat hordozza, a már látott régebbiek megmaradnak,
+    // az ablakból kiesettek viszont nem támaszthatók fel.
+    const windowFrom=light.scheduleWindowFrom||D.scheduleWindowFrom||"";
+    const byKey=new Map();
+    const keyOf=c=>c&&c.id!=null?"id:"+c.id:JSON.stringify(c);
+    for(const c of (Array.isArray(D.scheduleChanges)?D.scheduleChanges:[]))
+      if(c&&(!windowFrom||!c.date||String(c.date)>=windowFrom)) byKey.set(keyOf(c),c);
+    for(const c of light.scheduleChanges) if(c) byKey.set(keyOf(c),c);
+    const merged=[...byKey.values()].sort((a,b)=>(Number(a&&a.id)||0)-(Number(b&&b.id)||0));
+    setField("scheduleChanges",merged);
+  }
+  if(!opts.scheduleOnly&&has("characters")&&Array.isArray(light.characters)){
+    // A portré nem utazik a könnyű csomagban: a meglévőt megőrizzük.
+    const oldById=new Map((D.characters||[]).map(c=>[c&&c.id,c]));
+    const merged=light.characters.map(c=>{
+      const old=c&&oldById.get(c.id);
+      return old&&old.portraitUrl&&c&&!c.portraitUrl?Object.assign({},c,{portraitUrl:old.portraitUrl}):c;
+    });
+    setField("characters",merged);
+    if(changed.has("characters")) setAvatarVars();
+  }
+  if(!opts.scheduleOnly&&has("episodesMeta")&&Array.isArray(light.episodesMeta)){
+    const epById=new Map((D.episodes||[]).map(ep=>[ep&&ep.id,ep]));
+    for(const meta of light.episodesMeta){
+      const ep=meta&&epById.get(meta.id);
+      if(!ep) continue; // új epizód: a teljes letöltés hozza
+      if(!!ep.live!==!!meta.live||(ep.typingSpeaker??null)!==(meta.typingSpeaker??null)||(ep.typingKind??null)!==(meta.typingKind??null)){
+        ep.live=!!meta.live; ep.typingSpeaker=meta.typingSpeaker??null; ep.typingKind=meta.typingKind??null;
+        changed.add("episodesMeta");
       }
     }
-    if(D&&isNewer(D,fresh)) return; // sosem lépünk vissza régebbre
-    if(D&&!firstLoad&&freshness(fresh).join("|")===freshness(D).join("|")&&schedSig(fresh)===schedSig(D)){
-      // Semmi nem változott (304 / azonos pillanatkép): csak az időfüggő
-      // állapotjelzés és a látható szavazás frissül, DOM-újraépítés nincs.
-      renderNext(); renderProgramChangeNotice(); renderLiveNotice();
-      if(!$("tab-poll").classList.contains("hidden")) renderPoll();
-      if(!$("tab-program").classList.contains("hidden")) renderProgram();
-      return;
-    }
-    const prevSeen=new Set(seenMsg);
-    const prevDiarySigs=new Set(D?diaryEntries().map(diarySig):[]);
-    D=fresh; setAvatarVars();
-    const msgs=allMessages();
-    if(firstLoad){
-      msgs.forEach(m=>seenMsg.add(m.id));
-      // Betöltéskor már meglévő beszélgetések nem harangoznak a folytatáskor sem.
-      (D.episodes||[]).forEach(ep=>warnedEpIds.add(ep.id));
-      initReadState();
-      renderChatStatic(); renderAll(); firstLoad=false;
-      setTimeout(checkMarkRead,700);
-      { const list=diaryUnreadList(), ds=diaryEntries(); diaryIdx=list.length?Math.max(0,ds.findIndex(e=>diarySig(e)===diarySig(list[0]))):Math.max(0,ds.length-1); renderDiary(); renderDiaryUnread(); }
-    }else{
-      const news=msgs.filter(m=>!prevSeen.has(m.id));
-      news.forEach(m=>seenMsg.add(m.id));
-      const newDiary=diaryUnreadList().filter(e=>!prevDiarySigs.has(diarySig(e)));
-      renderAll();
-      if(chatView.mode==="today") renderTodayBanner();
-      if(!$("histCal").classList.contains("hidden")) renderHistCal();
-      let warnedNow=false;
-      if(news.length){
-        unreadPulse=true;
-        // Lágy harang egyszer, az új mai beszélgetés/batch elején — akkor is,
-        // ha az olvasó máshol jár és csak a sáv jelzi az érkezést. Ugyanannak
-        // a beszélgetésnek a további üzenetei már nem harangoznak újra.
-        const todayNews=news.filter(m=>m.date===todayIso());
-        warnedNow=maybeWarningBell(todayNews.map(m=>m.epId));
-        const queued=queueNew(news);
-        // Csippanás: lejátszáskor üzenetenként szól; ha a sor várakozik
-        // (olvasó máshol jár), a harang után nem csippanunk külön az érkezésre.
-        if(!warnedNow && (!queued || !canPlay())) beep();
-        renderUnread();
-        setTimeout(()=>{ unreadPulse=false; renderUnread(); },4200);
-      }
-      if(newDiary.length){
-        diaryPulse=true; renderDiaryUnread(); if(!warnedNow) beep();
-        setTimeout(()=>{ diaryPulse=false; renderDiaryUnread(); },4200);
-      }
-    }
-  }catch(e){
-    if(firstLoad) $("chat").innerHTML="<p style='text-align:center;color:var(--muted)'>A történet épp nem elérhető, próbálkozom újra…</p>";
+  }
+  if(light.exportedAtIso&&String(light.exportedAtIso)>String(D.exportedAtIso||""))
+    D.exportedAtIso=light.exportedAtIso;
+  if(expireStaleTyping()){
+    changed.add("presence"); changed.add("lifeSigns");
+    changed.add("characters"); changed.add("episodesMeta");
+  }
+  return changed;
+}
+// Csak a megváltozott részek renderelődnek újra; a chat DOM-ja és a
+// görgetési helyzet érintetlen marad.
+function renderLightChanges(changed){
+  if(!changed||!changed.size) return;
+  const any=(...ks)=>ks.some(k=>changed.has(k));
+  const keepY=window.scrollY;
+  renderNext();
+  if(any("presence","lifeSigns","budapestConditions","schedules","characters","episodesMeta")) renderLiveNotice();
+  if(any("scheduleChanges","schedules")) renderProgramChangeNotice();
+  if(any("relationships","readerStatus","latestMessage")) renderRelStrip();
+  if(any("latestMessage")) renderUnread();
+  if(!$("tab-people").classList.contains("hidden")&&any("characters","presence","lifeSigns","schedules","relationships","episodesMeta")){
+    renderPeople();
+    window.__peoplePresenceSig=["reka","marcell"].map(id=>presenceText(id)).join("|");
+  }
+  if(!$("tab-program").classList.contains("hidden")&&any("schedules","scheduleChanges","scheduleHistory","scheduleWindowFrom","presence","lifeSigns","budapestConditions","characters")) renderProgram();
+  if(!$("tab-poll").classList.contains("hidden")&&changed.has("readerPoll")) renderPoll();
+  if(!followLive&&Math.abs(window.scrollY-keepY)>1) window.scrollTo(0,keepY);
+}
+async function eloBackupIfNewer(){
+  const elo=await fetchElo();
+  if(elo&&D&&isNewer(elo,D)&&applyFull(elo,{live:liveData,elo,force:true}))
+    knownContentVersion=null; // a tartalék tartalma eltérhet a Workerétől
+}
+async function maybeEloBackupOnFailure(){
+  if(Date.now()-lastEloAt<ELO_FAILURE_MIN_MS) return;
+  await eloBackupIfNewer();
+}
+// Könnyű csomag feldolgozása: tartalomváltozásnál teljes letöltés,
+// egyébként csak beolvasztás. 304 esetén is ellenőrizzük, nem maradt-e
+// el egy korábbi sikertelen teljes letöltés.
+async function processLight(light,isNewBody){
+  if(!light||!D) return;
+  if(isNewer(D,light)){
+    // Az elo tartalék frissebb a Workernél (kimaradt webhook): tartalmat
+    // nem lépünk vissza, csak a program/jelenlét jön az élő forrásból.
+    if(isNewBody) renderLightChanges(mergeLight(light,{scheduleOnly:true}));
+    return;
+  }
+  if(knownContentVersion===null&&light.exportedAtIso&&light.exportedAtIso===D.exportedAtIso
+     &&freshness(light)[0]===freshness(D)[0])
+    knownContentVersion=light.contentVersion; // ugyanaz a pillanatkép, mint D
+  const needFull=knownContentVersion===null||light.contentVersion!==knownContentVersion;
+  if(!needFull){
+    if(isNewBody) renderLightChanges(mergeLight(light));
+    else renderTimeDependent();
+    return;
+  }
+  const full=await fetchLive();
+  if(!full){
+    if(isNewBody) renderLightChanges(mergeLight(light,{deferContent:true}));
+    await maybeEloBackupOnFailure();
+    return;
+  }
+  const applied=applyFull(full,{live:full,force:true});
+  knownContentVersion=applied?(liveContentVersion||light.contentVersion):light.contentVersion;
+  // Ha közben újabb pillanatkép érkezett, a teljes adat frissebb a könnyű
+  // csomagnál: azt nem olvasztjuk vissza, a következő lekérdezés hozza az újat.
+  if(isNewBody&&!isNewer(D,light)) renderLightChanges(mergeLight(light));
+}
+async function initialLoad(){
+  const live=await fetchLive();
+  const elo=await fetchElo();
+  let fresh=live, freshIsLive=true;
+  if(elo&&(!fresh||isNewer(elo,fresh))){ fresh=elo; freshIsLive=false; }
+  if(!fresh) throw new Error("no-data");
+  applyFull(fresh,{live,elo});
+  if(freshIsLive&&liveContentVersion) knownContentVersion=liveContentVersion;
+  // Könnyű csomag próba: ETag és tartalomverzió rögzítése, hogy az első
+  // 15 mp-es lekérdezés már 304 lehessen. 404 = régi Worker, tartalék mód.
+  const res=await fetchLight();
+  lastLightProbeAt=Date.now();
+  if(res.status===404) lightUnsupported=true;
+  else if(res.status===200) await processLight(res.data,true);
+}
+// Korábbi teljes lekérdezés, ha a könnyű végpont nem elérhető (404).
+async function fallbackPoll(){
+  if(Date.now()-lastLightProbeAt>=ELO_INTERVAL_MS){
+    const res=await fetchLight();
+    lastLightProbeAt=Date.now();
+    if(res.status===200){ lightUnsupported=false; await processLight(res.data,true); return; }
+    if(res.status===304&&lightData){ lightUnsupported=false; await processLight(lightData,false); return; }
+  }
+  const live=await fetchLive();
+  const elo=(!live||loadCycle%20===1)?await fetchElo():null;
+  let fresh=live, freshIsLive=true;
+  if(elo&&(!fresh||isNewer(elo,fresh))){ fresh=elo; freshIsLive=false; }
+  if(!fresh) return;
+  if(applyFull(fresh,{live,elo})){
+    if(freshIsLive&&liveContentVersion) knownContentVersion=liveContentVersion;
+    else if(!freshIsLive) knownContentVersion=null;
   }
 }
+async function lightPoll(){
+  const res=await fetchLight();
+  if(res.status===404){
+    lightUnsupported=true; lastLightProbeAt=Date.now();
+    await fallbackPoll();
+    return;
+  }
+  if(res.status===0){
+    await maybeEloBackupOnFailure();
+    renderTimeDependent();
+    return;
+  }
+  await processLight(res.data,res.status===200);
+  if(Date.now()-lastEloAt>=ELO_INTERVAL_MS) await eloBackupIfNewer();
+}
+async function loadOnce(){
+  loadCycle++;
+  if(firstLoad) await initialLoad();
+  else if(lightUnsupported) await fallbackPoll();
+  else await lightPoll();
+}
+async function load(){
+  if(loadBusy){ loadQueued=true; return; }
+  if(!firstLoad&&document.visibilityState!=="visible") return; // rejtett fülön nem kérdezünk
+  loadBusy=true;
+  try{ await loadOnce(); }
+  catch(e){
+    if(firstLoad) $("chat").innerHTML="<p style='text-align:center;color:var(--muted)'>A történet épp nem elérhető, próbálkozom újra…</p>";
+  }finally{
+    loadBusy=false;
+    if(loadQueued){ loadQueued=false; if(firstLoad||document.visibilityState==="visible") load(); }
+  }
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible") load(); // visszatéréskor azonnali frissítés
+});
 load(); setInterval(load,15000);
 // A Most-jel és a változásjelzés percenként is frissül, görgetési ugrás nélkül.
 fetchBpWeather(); setInterval(fetchBpWeather,5*60000);
 fetchBpExtras(); setInterval(fetchBpExtras,30*60000);
 setInterval(()=>{ if(!D) return; const y=window.scrollY;
+  expireStaleTyping(); // beragadt „éppen ír” a Napi programban sem maradhat
   renderProgramChangeNotice(); renderLiveNotice(); renderNext();
   if(!$("tab-program").classList.contains("hidden")) renderProgram();
   if(!$("tab-people").classList.contains("hidden")){
