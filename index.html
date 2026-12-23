@@ -1781,11 +1781,24 @@ function presenceOf(cid){
   if(now.mins>=22*60+30) return {state:"away",label:"elfoglalt",lastSeen};
   return {state:"online",label:"online",lastSeen};
 }
+function doingNowText(cid){
+  const cur=currentEntryOf(cid), sign=lifeSignOf(cid);
+  if(cur){
+    const title=progShortText(cur.title||"");
+    return sign?`${title} — ${sign}`:title;
+  }
+  const now=bpNow();
+  if(now.mins>=23*60+30||now.mins<6*60+30) return "alszik";
+  const next=((D&&D.schedules)||[]).filter(e=>e&&e.characterId===cid&&e.date===now.date&&progMins(e.startTime)!==null&&progMins(e.startTime)>now.mins&&e.status!=="cancelled"&&e.status!=="missed")
+    .sort((a,b)=>progMins(a.startTime)-progMins(b.startTime))[0];
+  return next?`két program között, ${String(next.startTime).slice(0,5)}-kor: ${progShortText(next.title||"")}`:"otthon, csendes este";
+}
 function presenceText(cid){
   const p=presenceOf(cid);
   let t=p.label;
-  if((p.state==="away"||p.state==="offline"||p.state==="sleeping")&&p.lastSeen) t+=` · utoljára látták ${p.lastSeen}`;
+  if(p.lastSeen) t+=` · utoljára látták ${p.lastSeen}`;
   if(p.note) t+=" · "+p.note;
+  t+=` · most: ${doingNowText(cid)}`;
   return t;
 }
 function presenceHtml(cid){
@@ -2142,7 +2155,10 @@ function renderAll(){
   // Csak a látható fület építjük újra; a rejtettek fülváltáskor renderelődnek.
   // Így a 15 mp-es frissítés nem akasztja meg a görgetést felesleges DOM-munkával.
   if(!$("tab-poll").classList.contains("hidden")) renderPoll();
-  if(!$("tab-people").classList.contains("hidden")) renderPeople();
+  if(!$("tab-people").classList.contains("hidden")){
+    const psig=["reka","marcell"].map(id=>presenceText(id)).join("|");
+    if(psig!==window.__peoplePresenceSig){ window.__peoplePresenceSig=psig; renderPeople(); }
+  }
   if(!$("tab-diary").classList.contains("hidden")) renderDiary();
   if(!$("tab-program").classList.contains("hidden")) renderProgram();
   if(!$("tab-cal").classList.contains("hidden")) renderCal();
@@ -2261,7 +2277,13 @@ async function load(){
 load(); setInterval(load,15000);
 // A Most-jel és a változásjelzés percenként is frissül, görgetési ugrás nélkül.
 fetchBpWeather(); setInterval(fetchBpWeather,5*60000);
-setInterval(()=>{ if(!D) return; renderProgramChangeNotice(); renderLiveNotice(); if(!$("tab-program").classList.contains("hidden")) renderProgram(); },15000);
+setInterval(()=>{ if(!D) return; const y=window.scrollY;
+  renderProgramChangeNotice(); renderLiveNotice(); renderNext();
+  if(!$("tab-program").classList.contains("hidden")) renderProgram();
+  if(!$("tab-people").classList.contains("hidden")) renderPeople();
+  if(!$("tab-poll").classList.contains("hidden")) renderPoll();
+  if(Math.abs(window.scrollY-y)>1) window.scrollTo(0,y);
+},15000);
 </script>
 <script data-goatcounter="https://eletunknapjai.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
