@@ -1,11 +1,11 @@
 {
   "budapestConditions": {
-    "clock": "00:33",
+    "clock": "03:48",
     "date": "2026-12-27",
-    "description": "derült ég",
+    "description": "túlnyomóan derült",
     "extras": {
-      "aqi": 96,
-      "aqiLabel": "nagyon rossz",
+      "aqi": 69,
+      "aqiLabel": "rossz",
       "dailyRec": {
         "kind": "zene",
         "note": "esti klasszikus helyett is",
@@ -21,10 +21,10 @@
       },
       "pollen": null
     },
-    "feelsLikeC": -1,
+    "feelsLikeC": -3,
     "holiday": "4 nap múlva lesz szilveszter.",
-    "humidity": 78,
-    "moonIllumination": 91,
+    "humidity": 86,
+    "moonIllumination": 90,
     "moonPhase": "fogyó, domború hold",
     "namedays": [
       "Kamilla",
@@ -33,40 +33,40 @@
     "precipitationMm": 0,
     "sunrise": "07:30",
     "sunset": "15:58",
-    "tempC": 2,
+    "tempC": 0,
     "transportAlerts": [],
     "transportNote": null,
-    "windKmh": 3
+    "windKmh": 6
   },
   "characterConditions": [
     {
       "characterId": "reka",
       "weather": {
-        "description": "derült ég",
-        "feelsLikeC": -1,
-        "humidity": 78,
+        "description": "túlnyomóan derült",
+        "feelsLikeC": -3,
+        "humidity": 86,
         "precipitationMm": 0,
         "sunrise": "07:30",
         "sunset": "15:58",
-        "tempC": 2,
-        "todayMaxC": 5,
-        "todayMinC": 1,
-        "windKmh": 3
+        "tempC": 0,
+        "todayMaxC": 3,
+        "todayMinC": 0,
+        "windKmh": 6
       }
     },
     {
       "characterId": "marcell",
       "weather": {
-        "description": "derült ég",
-        "feelsLikeC": -1,
-        "humidity": 78,
+        "description": "túlnyomóan derült",
+        "feelsLikeC": -3,
+        "humidity": 86,
         "precipitationMm": 0,
         "sunrise": "07:30",
         "sunset": "15:58",
-        "tempC": 2,
-        "todayMaxC": 5,
-        "todayMinC": 1,
-        "windKmh": 3
+        "tempC": 0,
+        "todayMaxC": 3,
+        "todayMinC": 0,
+        "windKmh": 6
       }
     }
   ],
@@ -6350,7 +6350,7 @@
       "trait": "turelom"
     }
   ],
-  "exportedAtIso": "2026-12-26T23:33:06.564Z",
+  "exportedAtIso": "2026-12-27T02:48:06.513Z",
   "latestMessage": {
     "clock": "22:52:18",
     "date": "2026-12-26",
@@ -6362,17 +6362,17 @@
   "lifeSigns": [
     {
       "characterId": "reka",
-      "clock": "00:19",
+      "clock": "03:48",
       "date": "2026-12-27",
       "entryId": 0,
       "text": "a telefonja némán tölt az éjjeliszekrényen"
     },
     {
       "characterId": "marcell",
-      "clock": "00:19",
+      "clock": "03:48",
       "date": "2026-12-27",
       "entryId": 0,
-      "text": "a telefonja némán tölt az éjjeliszekrényen"
+      "text": "álmában megfordul, a takarót magára húzza"
     }
   ],
   "memories": [
