@@ -1,10 +1,10 @@
 {
   "budapestConditions": {
-    "clock": "00:23",
+    "clock": "04:53",
     "date": "2027-01-01",
-    "description": "borult",
+    "description": "szitáló eső",
     "extras": {
-      "aqi": 29,
+      "aqi": 30,
       "aqiLabel": "jó",
       "dailyRec": {
         "kind": "könyv",
@@ -21,52 +21,52 @@
       },
       "pollen": null
     },
-    "feelsLikeC": 5,
+    "feelsLikeC": 4,
     "holiday": "Ma van újév.",
     "humidity": 81,
-    "moonIllumination": 46,
+    "moonIllumination": 44,
     "moonPhase": "utolsó negyedben lévő hold",
     "namedays": [
       "Ábel",
       "Alpár"
     ],
-    "precipitationMm": 0,
+    "precipitationMm": 0.03,
     "sunrise": "07:31",
     "sunset": "16:02",
-    "tempC": 7,
+    "tempC": 6,
     "transportAlerts": [],
     "transportNote": null,
-    "windKmh": 9
+    "windKmh": 6
   },
   "characterConditions": [
     {
       "characterId": "reka",
       "weather": {
-        "description": "borult",
-        "feelsLikeC": 5,
+        "description": "szitáló eső",
+        "feelsLikeC": 4,
         "humidity": 81,
-        "precipitationMm": 0,
+        "precipitationMm": 0.03,
         "sunrise": "07:31",
         "sunset": "16:02",
-        "tempC": 7,
+        "tempC": 6,
         "todayMaxC": 9,
         "todayMinC": 4,
-        "windKmh": 9
+        "windKmh": 6
       }
     },
     {
       "characterId": "marcell",
       "weather": {
-        "description": "borult",
-        "feelsLikeC": 5,
+        "description": "szitáló eső",
+        "feelsLikeC": 4,
         "humidity": 81,
-        "precipitationMm": 0,
+        "precipitationMm": 0.03,
         "sunrise": "07:31",
         "sunset": "16:02",
-        "tempC": 7,
+        "tempC": 6,
         "todayMaxC": 9,
         "todayMinC": 4,
-        "windKmh": 9
+        "windKmh": 6
       }
     }
   ],
@@ -8928,7 +8928,7 @@
       "trait": "turelom"
     }
   ],
-  "exportedAtIso": "2026-12-31T23:23:07.371Z",
+  "exportedAtIso": "2027-01-01T03:53:08.084Z",
   "latestMessage": {
     "clock": "21:22:25",
     "date": "2026-12-31",
@@ -8940,17 +8940,17 @@
   "lifeSigns": [
     {
       "characterId": "reka",
-      "clock": "00:19",
+      "clock": "04:45",
       "date": "2027-01-01",
       "entryId": 0,
-      "text": "álmában megfordul"
+      "text": "a telefonja némán tölt az éjjeliszekrényen"
     },
     {
       "characterId": "marcell",
-      "clock": "00:19",
+      "clock": "04:45",
       "date": "2027-01-01",
       "entryId": 0,
-      "text": "csend van körülötte"
+      "text": "a telefonja némán tölt az éjjeliszekrényen"
     }
   ],
   "memories": [
